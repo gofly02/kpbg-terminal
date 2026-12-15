@@ -1,0 +1,5 @@
+__pycache__/
+*.blend1
+reference/
+terminal/out/
+msfs/

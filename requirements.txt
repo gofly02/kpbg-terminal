@@ -1,0 +1,5 @@
+# Tool versions the build was made with.
+# Blender 5.1.0 (headless), Python 3.12, Microsoft Flight Simulator 2024 SDK for the simulator step.
+numpy==2.4.4
+scipy==1.18.1
+Pillow==13.0.0

@@ -1,0 +1,282 @@
+{
+ "version": "0.2.0",
+ "files": {
+  "gltf/kpbg_terminal_LOD0.bin": {
+   "bytes": 12161520,
+   "sha256": "9c5672e787e1432bc2ea97b33433827f4255bdf14808e93f74ca9f25a1ca0a2a"
+  },
+  "gltf/kpbg_terminal_LOD0.gltf": {
+   "bytes": 23995,
+   "sha256": "773cf4d35b3f0fc74c6d86e4bb9bb2762724ad0e31f60f82ca67668bbbf4e541",
+   "triangles": 102872,
+   "materials": 7,
+   "lights": 6
+  },
+  "gltf/kpbg_terminal_LOD1.bin": {
+   "bytes": 1447020,
+   "sha256": "4c7b122575b4b69e01d0c9d17bf81a84b6b8fcd68fab9b563de7473aa923aa20"
+  },
+  "gltf/kpbg_terminal_LOD1.gltf": {
+   "bytes": 23916,
+   "sha256": "80eab37cbbf6106ff4d9e49dda65e05795753e8b133e73678652982455034c85",
+   "triangles": 13786,
+   "materials": 7,
+   "lights": 6
+  },
+  "gltf/kpbg_terminal_LOD2.bin": {
+   "bytes": 144960,
+   "sha256": "d71a07dc7ed190b68fdb9759f1b07570e2ff20400b901a200ca33963f87b2be8"
+  },
+  "gltf/kpbg_terminal_LOD2.gltf": {
+   "bytes": 19383,
+   "sha256": "b37dd9995b7f47c3abc84fac959e982eed708e931bc95555301b123f862dc4c1",
+   "triangles": 1408,
+   "materials": 5,
+   "lights": 6
+  },
+  "gltf/textures/kpbg_detail_mottle.png": {
+   "bytes": 64144,
+   "sha256": "87885913c04ec63fd0ab45c45444b23643d38f460392a327a1b5e9e71abe15a0",
+   "pixels": [
+    512,
+    512
+   ]
+  },
+  "gltf/textures/kpbg_detail_mottle.png.xml": {
+   "bytes": 97,
+   "sha256": "6f528ed1347d305f7e1a8e95616975c3225c71b6411b45d8a34e60815a099cdf"
+  },
+  "gltf/textures/kpbg_masonry_albedo.png": {
+   "bytes": 11178002,
+   "sha256": "54f583d0353b49ec401ffcf1c9a3f27732b1aff1bec74bc6681629cbfe982f2d",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_masonry_albedo_1k.png": {
+   "bytes": 1176601,
+   "sha256": "d96042d5d16033f543526cd6c164ef336dba93c910a064f495943dbbb2ac9cfb",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_masonry_normal.png": {
+   "bytes": 25878638,
+   "sha256": "8a814d61c57fc3a4346bc26402623f239a36f3e1780fa41ba0cee5f854a0e3a1",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_masonry_normal_1k.png": {
+   "bytes": 2021250,
+   "sha256": "0c1b34cde940e97aa57b64679bcdef332bf778b488364ee5028e2cbe1b989a7b",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_masonry_orm.png": {
+   "bytes": 5840462,
+   "sha256": "3f929c665054ced6d5be3490e8b0c1da528665b4ddfa7500085d70d13486909d",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_masonry_orm_1k.png": {
+   "bytes": 794626,
+   "sha256": "53cfe0ade904d8717c3afa3455e4fbddbd42c8be5dd02d97e217f2b5f9a20af9",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_roof_albedo.png": {
+   "bytes": 7206552,
+   "sha256": "3db0caf8f84b4496b6a626264e7f1042671d04bdd9fb0bd9e060fa03af94f65a",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_roof_albedo_1k.png": {
+   "bytes": 930418,
+   "sha256": "5df0e92806ae853fd524905c09dfd65b3a5376e6d4dcdfaa193c03c9d7d052a7",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_roof_normal.png": {
+   "bytes": 10356494,
+   "sha256": "a92a855bb5fcb68f435a7303a14427ae358c7da75deb21d056b96aac1366031b",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_roof_normal_1k.png": {
+   "bytes": 1284559,
+   "sha256": "71b71588d3e3d251841255df07ad39b445a3510f66919652854b7a119459eb90",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_roof_orm.png": {
+   "bytes": 2698556,
+   "sha256": "e602bd3ff65d9a41d1bb17bcaef070e2177026b27a22859f15871d49f997e2be",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_roof_orm_1k.png": {
+   "bytes": 375844,
+   "sha256": "063436eeaac25c002a14b615505e3adaf2fd413a5bcb2a1b81cf831ed7e05867",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_terminal_emissive.png": {
+   "bytes": 673819,
+   "sha256": "3af724afa53b752fe5a052608fdf35848cc89c45ee1d6ea50564ca08baaab500",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_terminal_emissive_1k.png": {
+   "bytes": 151310,
+   "sha256": "25c128bdfc7458526a277fe793ebcd1c85466b7a372bda3404efd3e4f7dcf4a9",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_walls_albedo.png": {
+   "bytes": 2547989,
+   "sha256": "393c46393ddfec05be5f6a8153622366a20bfe5737bf955a39132ebf12d00054",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_walls_albedo_1k.png": {
+   "bytes": 435883,
+   "sha256": "342ea0cb1567341fce4b0eee4a632548c2f6f3d5757f68ed5aa29bdc65f7e1ab",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_walls_normal.png": {
+   "bytes": 2436019,
+   "sha256": "e2c3ed066fd2c4420ae4d7f0fb193808b8ed17661fd19568eed5e807f374974c",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_walls_normal_1k.png": {
+   "bytes": 257976,
+   "sha256": "e0e0825ec3664c31bad25faf128711c929a623f2cf83cf1bf4731c24328a8293",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf/textures/kpbg_walls_orm.png": {
+   "bytes": 1035294,
+   "sha256": "e09358f620da208fbcacdc1ea346409b5aed40edd5c8726d8be88daec7909486",
+   "pixels": [
+    4096,
+    4096
+   ]
+  },
+  "gltf/textures/kpbg_walls_orm_1k.png": {
+   "bytes": 134359,
+   "sha256": "9c9abb83449253d05b8a1886c64c4a4b3bea1a043655e0c337e292e114e722df",
+   "pixels": [
+    1024,
+    1024
+   ]
+  },
+  "gltf-bridges/kpbg_jetbridges_optional.bin": {
+   "bytes": 306864,
+   "sha256": "f4c6c44a46aa90bf0fd151481b47baf4ad02c41481fa9aff569b9d47a940f3c4"
+  },
+  "gltf-bridges/kpbg_jetbridges_optional.gltf": {
+   "bytes": 9180,
+   "sha256": "b14dace802d3ad9da8a75bdc1fe8e3d55ee0789169206f0d425f056e8fd62e52",
+   "triangles": 2856,
+   "materials": 3,
+   "lights": 0
+  },
+  "gltf-bridges/textures/kpbg_detail_mottle.png": {
+   "bytes": 64144,
+   "sha256": "87885913c04ec63fd0ab45c45444b23643d38f460392a327a1b5e9e71abe15a0",
+   "pixels": [
+    512,
+    512
+   ]
+  },
+  "gltf-bridges/textures/kpbg_detail_mottle.png.xml": {
+   "bytes": 97,
+   "sha256": "6f528ed1347d305f7e1a8e95616975c3225c71b6411b45d8a34e60815a099cdf"
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights.xml": {
+   "bytes": 2679,
+   "sha256": "657eeee8d3b6698b272e975d203e9b0a7e623674868af15eb351df519974ce17"
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD00.bin": {
+   "bytes": 36960,
+   "sha256": "6ec28a33aa1fff14e122d3ff15e8b4e111d50131d164b4b5da4afbbf5d1ae3bb"
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD00.gltf": {
+   "bytes": 39318,
+   "sha256": "df675708b8cf31ec1cecbd83b1ccc8e1a6c39fa3ff4deedb71b3b6db00f7098e",
+   "triangles": 528,
+   "materials": 5,
+   "lights": 34
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD01.bin": {
+   "bytes": 31780,
+   "sha256": "5057acc210390ee2e58b2b35183fcd117fd5a884ad7c6e5f1b0f71f24b5a534d"
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD01.gltf": {
+   "bytes": 39277,
+   "sha256": "8f30905e4de43ffb7fa09c1e675585b83e39076681874060b68e53d68250f704",
+   "triangles": 454,
+   "materials": 5,
+   "lights": 34
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD02.bin": {
+   "bytes": 10220,
+   "sha256": "f0e3720af9e6c7cb83da64cebb66216e11e1b4ed8c31a6b19fe701b0f2d9571c"
+  },
+  "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD02.gltf": {
+   "bytes": 39223,
+   "sha256": "e3dd0d591c13e90cbd513b1cdf4a807a378772fcf0dd31e27d785480c143b1de",
+   "triangles": 146,
+   "materials": 5,
+   "lights": 34
+  },
+  "simobject/kpbg_terminal_lights/model/model.cfg": {
+   "bytes": 106,
+   "sha256": "afbf767e32342bf8b7395c16c0f9c5662cef664a7378a6cce819cb71e5d97b26"
+  },
+  "simobject/kpbg_terminal_lights/sim.cfg": {
+   "bytes": 152,
+   "sha256": "1e4e358dbf11fa910bafdcd136e801085814ca09f3ba1e8ad01f51b4df2f4d42"
+  },
+  "simobject/kpbg_terminal_lights/texture/texture.cfg": {
+   "bytes": 36,
+   "sha256": "14a7a927659792072fde498fda676a6c6b5bf74fa45ad429dc15c41249e376ac"
+  }
+ }
+}
