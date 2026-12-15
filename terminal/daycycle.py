@@ -564,7 +564,19 @@ def main():
     world_nodes = build_daycycle_world(scene)
     base_lights, emissive_bsdfs = collect_practical_lights_and_emissives()
 
-    # Ensure LOD0 & preview jet bridges are visible, LOD1/LOD2 hidden
+    # Ensure LOD0 & preview jet bridges are visible, LOD1/LOD2 hidden (works with both modular & legacy scenes)
+    for col_name, hide in (
+        ("Terminal_LOD0", False),
+        ("Optional_JetBridges_Preview", False),
+        ("Terminal_LOD1", True),
+        ("Terminal_LOD2", True),
+        ("Terminal_LOD1_LOD2", True),
+    ):
+        col = bpy.data.collections.get(col_name)
+        if col:
+            for o in col.objects:
+                o.hide_render = hide
+                o.hide_viewport = hide
     for name, hide in (
         ("KPBG_Terminal_LOD0", False),
         ("KPBG_JetBridges_Optional", False),

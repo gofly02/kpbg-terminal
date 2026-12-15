@@ -8,6 +8,15 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.1 - 2026-12-14
+
+- Night lighting: the concourse is brightly and evenly lit at night (it read as closed in 0.2.0); the
+  02:00 to 04:00 rule now switches off alternate ceiling rows, visibly dimming the hall. Checked in the
+  simulator at 12:00, 22:00 and 03:00.
+- Hand-made parts: `terminal/manual/` holds Blender files that replace generated objects of the same name at
+  build time, with a README for Blender users; the monument sign is the first example (a cap stone added).
+- The terminal is split into named parts so that individual parts can be replaced.
+
 ## 0.2.0 - 2026-12-14
 
 - Lighting: the terminal model carries the always-on lights (lit interior, signs); a companion scenery
@@ -20,8 +29,8 @@ in progress and any release may change how it looks. The version is in `VERSION`
   `tools/build.py` runs the whole build; `tools/check.py` runs the checks. Releases carry the built package,
   the generated sources and the full-size renders. History was rewritten once to drop the large files;
   earlier tags and downloads were removed.
-- Known issues: half-interior schedule and rain rule not yet confirmed on the terminal; no collision mesh;
-  jetways not placed.
+- Known issues: interior too dim at night (fixed in 0.2.1); rain rule not yet confirmed on the terminal; no
+  collision mesh; jetways not placed.
 
 ## 0.1.4 - 2026-12-14
 

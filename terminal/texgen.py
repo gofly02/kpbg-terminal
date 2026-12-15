@@ -681,21 +681,24 @@ def build_walls_atlas(out_dir: str):
     de.text((wtx, wty), w_lbl, fill=(235, 242, 238), font=f_way)
 
     # 3b) Dedicated Interior Lit-24/7 Swatches + Dark Door-Vision Glass (free pocket x=1024..1452, y=892..1016)
-    #   - UV_INT_CEIL  (1028..1128): off-white interior acoustic ceiling & plaster wall + soft warm indirect bounce
-    #   - UV_INT_CEDAR (1136..1236): warm cedar slat bulkhead + gentle warm uplight bounce
-    #   - UV_INT_FLOOR (1244..1344): neutral terrazzo/holdroom floor + gentle warm floor bounce
-    #   - UV_DOOR_GLASS(1352..1450): dark reflective glass by day + warm interior glow at night (day/night switched!)
-    ds.rectangle([1024, 892, 1132, 1016], fill=(230, 228, 222))
-    de.rectangle([1024, 892, 1132, 1016], fill=(116, 100, 78))
+    #   Calibrated in sRGB -> linear (c^2.2 * 420 cd/m^2) so MSFS 2024 interior surfaces read as bright,
+    #   warm-neutral light grey-beige (~26-36 cd/m^2 baseline bounce + strong 360-deg real interior lights)
+    #   while recessed LED luminaires (UV_LIGHT_WARM) shine crisply at ~420 cd/m^2!
+    #   - UV_INT_CEIL  (1024..1132): light warm off-white acoustic ceiling & back wall (albedo ~0.85 linear!)
+    #   - UV_INT_CEDAR (1132..1240): rich golden cedar slat bulkhead w/ warm uplight bounce
+    #   - UV_INT_FLOOR (1240..1348): light warm grey-beige terrazzo/holdroom floor (albedo ~0.59 linear!)
+    #   - UV_DOOR_GLASS(1348..1452): dark reflective glass by day + warm interior glow at night (day/night switched!)
+    ds.rectangle([1024, 892, 1132, 1016], fill=(238, 232, 220))
+    de.rectangle([1024, 892, 1132, 1016], fill=(62, 58, 51))
 
-    ds.rectangle([1132, 892, 1240, 1016], fill=(168, 112, 62))
-    de.rectangle([1132, 892, 1240, 1016], fill=(104, 72, 40))
+    ds.rectangle([1132, 892, 1240, 1016], fill=(198, 142, 86))
+    de.rectangle([1132, 892, 1240, 1016], fill=(72, 54, 34))
     for sy in range(896, 1016, 10):
-        ds.line([(1132, sy), (1240, sy)], fill=(122, 78, 40), width=2)
-        de.line([(1132, sy), (1240, sy)], fill=(72, 48, 26), width=2)
+        ds.line([(1132, sy), (1240, sy)], fill=(148, 98, 54), width=2)
+        de.line([(1132, sy), (1240, sy)], fill=(50, 36, 20), width=2)
 
-    ds.rectangle([1240, 892, 1348, 1016], fill=(118, 116, 110))
-    de.rectangle([1240, 892, 1348, 1016], fill=(82, 72, 56))
+    ds.rectangle([1240, 892, 1348, 1016], fill=(204, 198, 186))
+    de.rectangle([1240, 892, 1348, 1016], fill=(54, 51, 45))
 
     ds.rectangle([1348, 892, 1452, 1016], fill=(30, 44, 52))
     de.rectangle([1348, 892, 1452, 1016], fill=(196, 166, 116))
@@ -718,10 +721,10 @@ def build_walls_atlas(out_dir: str):
         de.text((gtx, gty), label, fill=(240, 246, 242), font=f_gate)
 
     # 5) Exterior & Interior Light Diffuser Lenses (x=1460..2024, y=744..1016)
-    ds.rectangle([1460, 744, 1736, 1016], fill=(235, 240, 246))
+    ds.rectangle([1460, 744, 1736, 1016], fill=(238, 242, 248))
     de.rectangle([1460, 744, 1736, 1016], fill=(255, 252, 244))
-    ds.rectangle([1748, 744, 2024, 1016], fill=(236, 228, 212))
-    de.rectangle([1748, 744, 2024, 1016], fill=(255, 222, 160))
+    ds.rectangle([1748, 744, 2024, 1016], fill=(246, 240, 228))
+    de.rectangle([1748, 744, 2024, 1016], fill=(255, 240, 214))
 
     sign_arr = np.asarray(sign_im, dtype=np.float32) / 255.0
     # Subtle fine acrylic/brushed substrate micro-grain on signage

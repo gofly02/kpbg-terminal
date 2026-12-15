@@ -179,6 +179,28 @@ def cylinder_bl(cx: float, cy: float, z0: float, z1: float, r_bot: float, r_top:
     )
 
 
+def disk_down_bl(cx: float, cy: float, z: float, radius: float, segs: int = 14):
+    """Flat downward-facing circular diffuser disk in Blender coords, converted to glTF (+Y up)."""
+    positions = [np.array(bl_to_gltf_pt(cx, cy, z), dtype=np.float32)]
+    normals = [np.array([0.0, -1.0, 0.0], dtype=np.float32)]
+    uvs = [np.array([0.5, 0.5], dtype=np.float32)]
+    indices = []
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        positions.append(np.array(bl_to_gltf_pt(cx + radius * math.cos(a), cy + radius * math.sin(a), z), dtype=np.float32))
+        normals.append(np.array([0.0, -1.0, 0.0], dtype=np.float32))
+        uvs.append(np.array([0.5 + 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)], dtype=np.float32))
+    for i in range(segs):
+        i_next = (i + 1) % segs
+        indices += [0, 1 + i_next, 1 + i]
+    return (
+        np.array(positions, dtype=np.float32),
+        np.array(normals, dtype=np.float32),
+        np.array(uvs, dtype=np.float32),
+        np.array(indices, dtype=np.uint16),
+    )
+
+
 def merge_parts(parts):
     positions, normals, uvs, indices, offset = [], [], [], [], 0
     for p, n, t, idx in parts:
@@ -411,52 +433,58 @@ def build_fixture_groups(lod: int):
         ))
     groups.append(("Parking_Poles", (1.0, 0.86, 0.66), [c * 75.0 for c in c30], pole_parts, pole_lights))
 
-    # 5. Interior_Half — Visible EXCEPT 02:00 to 04:00 local time (every second interior bay: 1, 3, 5, 7, 9)
-    #    Emissive ceiling linear LED troffer strips + 5 alternating concourse bay downlights
-    def _is_scheduled_bay(x_pos: float) -> bool:
-        for bi in (1, 3, 5, 7, 9):
-            if CONC_GRID_X[bi] <= x_pos <= CONC_GRID_X[bi + 1]:
-                return True
-        return False
-
+    # 5. Interior_Half — Visible EXCEPT 02:00 to 04:00 local time
+    #    Alternate ceiling fixture rows across EVERY bay (East column of all 11 bays: 33 of 66 linear LED
+    #    luminaires + 4 of 8 north walkway drum pendants) + 11 x 7,500 cd 360-deg omnidirectional 3600K
+    #    interior lights (`LGT_ConcHalf_00..10`). When hidden at 02:00-04:00, every second ceiling row goes
+    #    visibly dark (exposing the dark recessed troffer channel on the ModelLib) and total hall luminance
+    #    drops cleanly by roughly one-third (~30-45% across floor, back wall, ceiling, and mullions)!
     int_parts = []
     if lod == 0:
         rows_spec = [
-            (-58.4, -55.2, 0.0),
-            (-54.6, -51.4, 2.35),
-            (-50.8, -47.6, 1.15),
+            (-58.6, -55.2),
+            (-54.4, -51.0),
+            (-50.2, -46.8),
         ]
-        for y_a, y_b, x_off in rows_spec:
-            za, zb = z_ceil(y_a) - 0.061, z_ceil(y_b) - 0.061  # 6 mm below unlit ModelLib troffer bottom
-            for bx in _frange(-45.5 + x_off, 45.5, 4.70):
-                if _is_scheduled_bay(bx):
-                    int_parts.append(quad_bl(
-                        (bx - 0.10, y_b, zb),
-                        (bx + 0.10, y_b, zb),
-                        (bx + 0.10, y_a, za),
-                        (bx - 0.10, y_a, za),
-                    ))
+        for y_a, y_b in rows_spec:
+            za, zb = z_ceil(y_a) - 0.068, z_ceil(y_b) - 0.068  # 8 mm below dark unlit ModelLib troffer channel
+            for bi in range(11):
+                bx = CONC_GRID_X[bi] + 6.40  # East fixture column in EVERY bay (0..10)!
+                int_parts.append(quad_bl(
+                    (bx - 0.16, y_b, zb),
+                    (bx + 0.16, y_b, zb),
+                    (bx + 0.16, y_a, za),
+                    (bx - 0.16, y_a, za),
+                ))
+        # 4 odd-indexed north walkway drum pendant diffuser disks (indices 1, 3, 5, 7)
+        zf = 5.08
+        pendant_xs = (-34.0, -24.0, -14.0, -4.5, 6.5, 14.5, 24.5, 34.5)
+        for pi_idx in (1, 3, 5, 7):
+            dx_p = pendant_xs[pi_idx]
+            py_p = -47.25
+            int_parts.append(cylinder_bl(dx_p, py_p, zf + 2.612, zf + 2.648, 0.565, 0.565, segs=14))
+            int_parts.append(disk_down_bl(dx_p, py_p, zf + 2.612, 0.565, segs=14))
     else:
-        # LOD1 & LOD2 simplified central strip per scheduled bay
-        za, zb = z_ceil(-56.0) - 0.04, z_ceil(-50.5) - 0.04
-        for bi in (1, 3, 5, 7, 9):
-            bx = CONC_BAY_CX[bi]
+        # LOD1 & LOD2 simplified East-column ceiling strip in EVERY bay (matches ModelLib West-column strip!)
+        za, zb = z_ceil(-57.0) - 0.05, z_ceil(-49.0) - 0.05
+        for bi in range(11):
+            bx = CONC_GRID_X[bi] + 6.40
             int_parts.append(quad_bl(
-                (bx - 0.14, -50.5, zb),
-                (bx + 0.14, -50.5, zb),
-                (bx + 0.14, -56.0, za),
-                (bx - 0.14, -56.0, za),
+                (bx - 0.18, -49.0, zb),
+                (bx + 0.18, -49.0, zb),
+                (bx + 0.18, -57.0, za),
+                (bx - 0.18, -57.0, za),
             ))
 
     int_lights = []
-    for bi in (1, 3, 5, 7, 9):
-        lx = CONC_BAY_CX[bi]
+    for bi in range(11):
+        lx = CONC_GRID_X[bi] + 6.40
         int_lights.append(make_street_light_node(
-            f"LGT_ConcHalf_{bi:02d}", (lx, -54.0, 9.65), (0.0, 0.0, -1.0),
-            kelvin=4000.0, intensity_cd=6000.0, daytime_intensity_cd=45000.0, cone_deg=145.0,
+            f"LGT_ConcHalf_{bi:02d}", (lx, -55.8, 8.05), (0.0, 0.0, -1.0),
+            kelvin=3600.0, intensity_cd=9500.0, daytime_intensity_cd=55000.0, cone_deg=360.0,
         ))
-    c40 = kelvin_to_linear_rgb(4000.0)
-    groups.append(("Interior_Half", (1.0, 0.94, 0.84), [c * 75.0 for c in c40], int_parts, int_lights))
+    # Match ModelLib KPBG_Terminal_Interior_Lit UV_LIGHT_WARM (420 cd/m^2 at ~3700K warm-neutral white!)
+    groups.append(("Interior_Half", (0.96, 0.94, 0.89), [420.0, 367.0, 284.0], int_parts, int_lights))
 
     return groups
 
@@ -483,10 +511,10 @@ def write_lod_gltf(out_model_dir: Path, lod: int):
             "emissiveFactor": [round(v, 3) for v in em_rgb],
         }
         if gname == "Interior_Half":
-            # Higher daytime luminance multiplier so interior LED troffers read through sunlit glass!
+            # Match ModelLib KPBG_Terminal_Interior_Lit daytime multiplier (2.0 -> 840 cd/m^2 behind sunlit glass!)
             mat["extensions"] = {
                 "ASOBO_material_emissive": {
-                    "emissiveDayMultiplier": 3.5,
+                    "emissiveDayMultiplier": 2.0,
                     "emissiveNightMultiplier": 1.0,
                 }
             }
@@ -634,7 +662,7 @@ def write_simobject_package(out_dir: Path):
             </Visibility>
         </Component>
 
-        <!-- Interior_Half (every second concourse bay 1, 3, 5, 7, 9): visible EXCEPT 02:00 to 04:00 local -->
+        <!-- Interior_Half (East fixture row in every bay 0..10 + 4 odd drum pendants + 11 interior lights): visible EXCEPT 02:00 to 04:00 local -->
         <Component ID="Interior_Half" Node="Interior_Half">
             <Visibility>
                 <Parameter>

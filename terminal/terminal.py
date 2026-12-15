@@ -11,16 +11,18 @@ glTF 2.0 export:
   - Standard glTF (+Y up, metres, triangles only, external .bin + 2x2048px PBR + 2048px emissive).
 
 Usage:
-  "C:\\Program Files\\Blender Foundation\\Blender 5.1\\blender.exe" ^
+  "an absolute path Files\\Blender Foundation\\Blender 5.1\\blender.exe" ^
       --background --factory-startup --python terminal/terminal.py -- out
   Optional flags after --:
     --quick   Fast 1280x720 28-sample diagnostic renders for iterative comparison rounds
     --no-gltf Skip glTF LOD export (faster during geometry iteration)
 """
+import glob
 import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -110,6 +112,8 @@ def parse_args():
     interior_pass = False
     pass_4k = False
     export_only = False
+    monument_proof = False
+    gate3_night_proof = False
     for a in args:
         if a == "--quick":
             quick = True
@@ -125,11 +129,15 @@ def parse_args():
             pass_4k = True
         elif a == "--export-only":
             export_only = True
+        elif a == "--monument-proof":
+            monument_proof = True
+        elif a == "--gate3-night-proof":
+            gate3_night_proof = True
         elif not a.startswith("--"):
             out_dir = a
     if not os.path.isabs(out_dir):
         out_dir = os.path.join(TERM_DIR, out_dir)
-    return out_dir, quick, no_gltf, export_bridges, dusk_only, interior_pass, pass_4k, export_only
+    return out_dir, quick, no_gltf, export_bridges, dusk_only, interior_pass, pass_4k, export_only, monument_proof, gate3_night_proof
 
 
 # ---------------------------------------------------------------------------
@@ -1201,9 +1209,14 @@ def build_2007_core(mb: MeshBuilder, detail: int = 0):
         mb.add_box(20.1, 21.9, 0.0, 1.8, 9.2, 10.75, UV_WHITE_ALU, MAT_WALLS, UV_GALV, MAT_ROOF)
         mb.add_box(19.95, 22.05, -0.15, 1.95, 9.15, 9.50, UV_GALV, MAT_ROOF)
 
-    # TWO Iconic Red-Brick Rooftop Chimney Cupolas straddling main E-W ridge ry=12.3 (lx=-5.8, +5.8; survey 18.2m & 18.3m!)
-    # Because BOTH chimneys sit directly on the main ridge (y=10.3..14.3, center=12.3), NEITHER gets a cricket!
-    # Clean slope-hugging galvanized step flashing on West/East sides + tight downslope apron flashing on North/South faces!
+
+def build_chimneys(mb: MeshBuilder, detail: int = 0):
+    """TWO Iconic Red-Brick Rooftop Chimney Cupolas straddling main E-W ridge ry=12.3 (lx=-5.8, +5.8; survey 18.2m & 18.3m!).
+    Because BOTH chimneys sit directly on the main ridge (y=10.3..14.3, center=12.3), NEITHER gets a cricket!
+    Clean slope-hugging galvanized step flashing on West/East sides + tight downslope apron flashing on North/South faces."""
+    y1, ry = 25.3, 12.3
+    ze, zr = 7.42, 15.0
+
     def z_hip_slope(yv: float) -> float:
         return zr - (zr - ze) * (abs(yv - ry) / (y1 - ry))
 
@@ -1932,38 +1945,42 @@ def build_concourse_interior(mb: MeshBuilder, detail: int = 0):
         y1, z1 = n_prof[i + 1]
         mb.add_quad((ix0, y0, z0), (ix1, y0, z0), (ix1, y1, z1), (ix0, y1, z1), UV_INT_CEDAR, MAT_INT_LIT, lock_normal=True)
 
-    # 5. Recessed Staggered Linear Warm-White LED Ceiling Light Slots (3D recessed troffer housings):
-    # Even-indexed bays (0, 2, 4, 6, 8, 10) stay ALWAYS ON 24/7 on the ModelLib (MAT_INT_LIT);
-    # Odd-indexed bays (1, 3, 5, 7, 9) keep unlit aluminum/frosted housings on the ModelLib (MAT_WALLS)
-    # and are overlaid by the companion SimObject's Interior_Half node (hidden 02:00-04:00 local)!
+    # 5. Recessed Linear Warm-Neutral LED Ceiling Luminaires (3D recessed troffer housings, 0.32m wide):
+    # Two clean longitudinal fixture rows per plan structural bay across ALL 11 bays (66 luminaires total):
+    #   - West row (CONC_GRID_X[bi] + 2.13m): ALWAYS ON 24/7 on the ModelLib (UV_LIGHT_WARM, MAT_INT_LIT, 420 cd/m^2!)
+    #   - East row (CONC_GRID_X[bi] + 6.40m): SCHEDULED via companion SimObject `Interior_Half` (hidden 02:00-04:00);
+    #     ModelLib keeps a DARK charcoal off-state recessed trough (UV_DARK_STEEL, MAT_ROOF) underneath so when
+    #     `Interior_Half` hides at 02:00-04:00, every alternate ceiling row goes cleanly and unmistakably DARK!
     mb.set_part("Concourse_Interior_LEDs")
-    def _is_scheduled_bay(x_pos: float) -> bool:
-        for bi in (1, 3, 5, 7, 9):
-            if CONC_GRID_X[bi] <= x_pos <= CONC_GRID_X[bi + 1]:
-                return True
-        return False
-
     if detail == 0:
-        # 3 staggered longitudinal rows matching
         rows_spec = [
-            (-58.4, -55.2, 0.0),
-            (-54.6, -51.4, 2.35),
-            (-50.8, -47.6, 1.15),
+            (-58.6, -55.2),
+            (-54.4, -51.0),
+            (-50.2, -46.8),
         ]
-        for y_a, y_b, x_off in rows_spec:
-            za, zb = z_ceil(y_a) - 0.055, z_ceil(y_b) - 0.055
-            for bx in _frange(-45.5 + x_off, 45.5, 4.70):
-                bot_mat = MAT_WALLS if _is_scheduled_bay(bx) else MAT_INT_LIT
-                _add_sloped_tunnel(mb, Vector((bx, y_a, 0.0)), Vector((bx, y_b, 0.0)),
-                                   0.20, za, zb, 0.055, UV_WHITE_ALU, MAT_WALLS,
-                                   uv_top=UV_WHITE_ALU, mat_top=MAT_WALLS, uv_bot=UV_LIGHT_WARM, mat_bot=bot_mat)
+        for y_a, y_b in rows_spec:
+            za, zb = z_ceil(y_a) - 0.060, z_ceil(y_b) - 0.060
+            for bi in range(11):
+                # West column (ALWAYS ON 24/7)
+                bx_on = CONC_GRID_X[bi] + 2.13
+                _add_sloped_tunnel(mb, Vector((bx_on, y_a, 0.0)), Vector((bx_on, y_b, 0.0)),
+                                   0.32, za, zb, 0.060, UV_WHITE_ALU, MAT_WALLS,
+                                   uv_top=UV_WHITE_ALU, mat_top=MAT_WALLS, uv_bot=UV_LIGHT_WARM, mat_bot=MAT_INT_LIT)
+                # East column (SCHEDULED off 02:00-04:00: dark unlit housing on ModelLib, lit diffuser in SimObject!)
+                bx_sch = CONC_GRID_X[bi] + 6.40
+                _add_sloped_tunnel(mb, Vector((bx_sch, y_a, 0.0)), Vector((bx_sch, y_b, 0.0)),
+                                   0.32, za, zb, 0.060, UV_WHITE_ALU, MAT_WALLS,
+                                   uv_top=UV_WHITE_ALU, mat_top=MAT_WALLS, uv_bot=UV_DARK_STEEL, mat_bot=MAT_ROOF)
     else:
-        # LOD1 simplified ceiling strips (1 central row: always-on bays lit, scheduled bays unlit housing)
-        za, zb = z_ceil(-56.0) - 0.03, z_ceil(-50.5) - 0.03
-        for bx in _frange(-44.0, 44.0, 6.2):
-            bot_mat = MAT_WALLS if _is_scheduled_bay(bx) else MAT_INT_LIT
-            mb.add_quad((bx - 0.10, -50.5, zb), (bx + 0.10, -50.5, zb),
-                        (bx + 0.10, -56.0, za), (bx - 0.10, -56.0, za), UV_LIGHT_WARM, bot_mat, lock_normal=True)
+        # LOD1 simplified ceiling strips (West column always lit, East column dark off-state housing)
+        za, zb = z_ceil(-57.0) - 0.04, z_ceil(-49.0) - 0.04
+        for bi in range(11):
+            bx_on = CONC_GRID_X[bi] + 2.13
+            mb.add_quad((bx_on - 0.16, -49.0, zb), (bx_on + 0.16, -49.0, zb),
+                        (bx_on + 0.16, -57.0, za), (bx_on - 0.16, -57.0, za), UV_LIGHT_WARM, MAT_INT_LIT, lock_normal=True)
+            bx_sch = CONC_GRID_X[bi] + 6.40
+            mb.add_quad((bx_sch - 0.16, -49.0, zb), (bx_sch + 0.16, -49.0, zb),
+                        (bx_sch + 0.16, -57.0, za), (bx_sch - 0.16, -57.0, za), UV_DARK_STEEL, MAT_ROOF, lock_normal=True)
 
     # 6. TRUE ARCHITECTURAL STRUCTURAL FRAME ON plan GRID (Grids 55..44 x GG & EE!):
     # Every column runs continuously from Level 1 ground (z=0.0m) through Level 2 (z=5.08m) straight up into the
@@ -2015,10 +2032,18 @@ def build_concourse_interior(mb: MeshBuilder, detail: int = 0):
                                uv_top=UV_WHITE_ALU, mat_top=MAT_WALLS, uv_bot=UV_WHITE_ALU, mat_bot=MAT_WALLS)
 
 
-def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
-    """Reference-matched Level 2 concourse furniture (LOD0 full detail, LOD1 simplified blocks, LOD2 none)
-    plus 24 static low-poly passengers & airport staff (LOD0 ONLY, ~240-310 tris each, muted generic clothing,
-    no faces/likenesses/logos, organically clustered near lit active gates & cafe).
+def _add_rot_box(mb: MeshBuilder, cx, cy, lx0, lx1, ly0, ly1, z0, z1, yaw, uv, mat_idx):
+    """Helper: rotated local box around (cx, cy) by yaw_rad."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    def xform(x, y):
+        return Vector((cx + x * ca - y * sa, cy + x * sa + y * ca, 0.0))
+    p0 = xform(lx0, 0.5 * (ly0 + ly1))
+    p1 = xform(lx1, 0.5 * (ly0 + ly1))
+    _add_oriented_box(mb, p0, p1, abs(ly1 - ly0), z0, z1, uv, mat_idx)
+
+
+def build_concourse_furniture(mb: MeshBuilder, detail: int = 0):
+    """Reference-matched Level 2 concourse furniture (LOD0 full detail, LOD1 simplified blocks, LOD2 none).
 
     Photo provenance (logged in the notes):
     - Back-to-back charcoal tandem beam seating w/ cast aluminum loop armrests & V-legs:- Brushed stainless-steel walkway stanchion dividers along carpet/terrazzo border:- Gate boarding podiums, counter risers & wall/stand FIDS displays:, plan
@@ -2029,14 +2054,8 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
 
     zf = 5.08  # plan exact Level 2 Gate floor elevation
 
-    # Helper: rotated local box around (cx, cy) by yaw_rad
     def add_rot_box(cx, cy, lx0, lx1, ly0, ly1, z0, z1, yaw, uv, mat_idx):
-        ca, sa = math.cos(yaw), math.sin(yaw)
-        def xform(x, y):
-            return Vector((cx + x * ca - y * sa, cy + x * sa + y * ca, 0.0))
-        p0 = xform(lx0, 0.5 * (ly0 + ly1))
-        p1 = xform(lx1, 0.5 * (ly0 + ly1))
-        _add_oriented_box(mb, p0, p1, abs(ly1 - ly0), z0, z1, uv, mat_idx)
+        _add_rot_box(mb, cx, cy, lx0, lx1, ly0, ly1, z0, z1, yaw, uv, mat_idx)
 
     # 1. BACK-TO-BACK CHARCOAL LEATHER BEAM-MOUNTED TANDEM SEATING
     def add_tandem_seat_bank(cx: float, cy: float, n_seats: int = 5, yaw: float = 0.0, double_sided: bool = True):
@@ -2138,9 +2157,9 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
             # Agent desk monitor + dark-steel freestanding FIDS gate departure monitor pillar beside podium!
             mb.add_box(px - 0.24, px + 0.24, py - 0.05, py + 0.02, zf + 1.12, zf + 1.42, UV_DARK_STEEL, MAT_ROOF)
             mb.add_box(px + 1.18, px + 1.56, py - 0.16, py + 0.16, zf, zf + 2.38, UV_DARK_STEEL, MAT_ROOF)
-            # Lit FIDS departure display screen (24/7 always ON via MAT_INT_LIT on active gates, dark slate on Gate 3!)
+            # Lit FIDS departure display screen (24/7 always ON via MAT_SIGN_LIT at ~65 cd/m^2 on active gates, dark slate on Gate 3!)
             scr_uv = UV_CONC_GATE if is_active else UV_DARK_STEEL
-            scr_mat = MAT_INT_LIT if is_active else MAT_ROOF
+            scr_mat = MAT_SIGN_LIT if is_active else MAT_ROOF
             mb.add_box(px + 1.02, px + 1.72, py + 0.16, py + 0.22, zf + 1.52, zf + 2.30, UV_DARK_STEEL, MAT_ROOF)
             mb.add_quad((px + 1.06, py + 0.225, zf + 1.56), (px + 1.68, py + 0.225, zf + 1.56),
                         (px + 1.68, py + 0.225, zf + 2.26), (px + 1.06, py + 0.225, zf + 2.26), scr_uv, scr_mat)
@@ -2156,7 +2175,7 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
             mx = CONC_GRID_X[pi]
             mb.add_box(mx - 0.42, mx + 0.42, -62.05, -61.96, zf + 2.15, zf + 2.68, UV_DARK_STEEL, MAT_ROOF)
             mb.add_quad((mx - 0.38, -61.95, zf + 2.19), (mx + 0.38, -61.95, zf + 2.19),
-                        (mx + 0.38, -61.95, zf + 2.64), (mx - 0.38, -61.95, zf + 2.64), UV_CONC_GATE, MAT_INT_LIT)
+                        (mx + 0.38, -61.95, zf + 2.64), (mx - 0.38, -61.95, zf + 2.64), UV_CONC_GATE, MAT_SIGN_LIT)
 
     # 3. RENDEZVOUS BAR & GRILL / CONCESSIONS COUNTER, BISTRO TABLES & MENU BOARDS, 1/PC102!)
     mb.set_part("Concourse_Furniture_Cafe")
@@ -2171,7 +2190,7 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
         for mx_m in (9.2, 11.4, 13.6, 15.6):
             mb.add_box(mx_m - 0.85, mx_m + 0.85, -43.82, -43.70, zf + 2.15, zf + 2.85, UV_DARK_STEEL, MAT_ROOF)
             mb.add_quad((mx_m - 0.80, -43.83, zf + 2.20), (mx_m + 0.80, -43.83, zf + 2.20),
-                        (mx_m + 0.80, -43.83, zf + 2.80), (mx_m - 0.80, -43.83, zf + 2.80), UV_LIGHT_WARM, MAT_INT_LIT)
+                        (mx_m + 0.80, -43.83, zf + 2.80), (mx_m - 0.80, -43.83, zf + 2.80), UV_LIGHT_WARM, MAT_SIGN_LIT)
         # 5 Round Cafe Bistro Dining Tables + 15 Chairs in the concessions dining zone!
         bistro_pts = [(7.8, -49.2), (10.4, -50.4), (13.0, -49.2), (15.4, -50.6), (17.8, -49.0)]
         for tx, ty in bistro_pts:
@@ -2207,18 +2226,23 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
             mb.add_cylinder((sx0, y_st, zf + 1.00), (sx1, y_st, zf + 1.00), 0.032, 0.032, 8, UV_GALV, MAT_ROOF)
             mb.add_cylinder((sx0, y_st, zf + 0.22), (sx1, y_st, zf + 0.22), 0.022, 0.022, 6, UV_GALV, MAT_ROOF)
 
-        # 8 Iconic Suspended Circular Copper-Rim Drum Pendant Lamps along North Walkway (24/7 always ON via MAT_INT_LIT!)
-        for dx_p in (-34.0, -24.0, -14.0, -4.5, 6.5, 14.5, 24.5, 34.5):
+        # 8 Iconic Suspended Circular Copper-Rim Drum Pendant Lamps along North Walkway:
+        # Even indices (0, 2, 4, 6) stay ALWAYS ON 24/7 via MAT_INT_LIT; odd indices (1, 3, 5, 7) keep dark
+        # unlit off-state diffuser on ModelLib and are overlaid by SimObject `Interior_Half` (off 02:00-04:00)!
+        for pi_idx, dx_p in enumerate((-34.0, -24.0, -14.0, -4.5, 6.5, 14.5, 24.5, 34.5)):
             py_p = -47.25
             mb.add_cylinder((dx_p, py_p, zf + 2.65), (dx_p, py_p, zf + 2.92), 0.62, 0.62, 18, UV_COPPER, MAT_ROOF)
-            mb.add_cylinder((dx_p, py_p, zf + 2.62), (dx_p, py_p, zf + 2.66), 0.56, 0.56, 16, UV_LIGHT_WARM, MAT_INT_LIT)
+            if pi_idx % 2 == 0:
+                mb.add_cylinder((dx_p, py_p, zf + 2.62), (dx_p, py_p, zf + 2.66), 0.56, 0.56, 16, UV_LIGHT_WARM, MAT_INT_LIT)
+            else:
+                mb.add_cylinder((dx_p, py_p, zf + 2.62), (dx_p, py_p, zf + 2.66), 0.56, 0.56, 16, UV_DARK_STEEL, MAT_ROOF)
             mb.add_cylinder((dx_p, py_p, zf + 2.92), (dx_p, py_p, 8.95), 0.016, 0.016, 5, UV_GALV, MAT_ROOF)
 
-        # 4 Suspended Overhead Wayfinding Sign Cabinets hung beneath North Cedar Bulkhead (24/7 always ON via MAT_INT_LIT!)
+        # 4 Suspended Overhead Wayfinding Sign Cabinets hung beneath North Cedar Bulkhead (24/7 always ON via MAT_SIGN_LIT!)
         for sx_w, sw_w in [(-36.0, 3.6), (-16.0, 3.6), (0.0, 3.6), (22.0, 3.6)]:
             mb.add_sign_cabinet((sx_w - sw_w * 0.5, -46.85), (sx_w + sw_w * 0.5, -46.85), zf + 2.56, zf + 3.05,
                                 UV_SIGN_WAY, depth=0.12, bezel_w=0.035, recess=0.020, bracket_len=0.0,
-                                n_brackets=2, detail=0, frame_uv=UV_DARK_STEEL, frame_mat=MAT_ROOF, face_mat=MAT_INT_LIT)
+                                n_brackets=2, detail=0, frame_uv=UV_DARK_STEEL, frame_mat=MAT_ROOF, face_mat=MAT_SIGN_LIT)
             for hx_w in (sx_w - sw_w * 0.35, sx_w + sw_w * 0.35):
                 mb.add_cylinder((hx_w, -46.91, zf + 3.04), (hx_w, -46.91, 8.85), 0.018, 0.018, 5, UV_GALV, MAT_ROOF)
 
@@ -2230,12 +2254,19 @@ def build_concourse_furniture_and_people(mb: MeshBuilder, detail: int = 0):
         for kx_v in (-18.2, 21.8):
             mb.add_box(kx_v - 0.55, kx_v + 0.55, -44.45, -43.75, zf, zf + 1.92, UV_DARK_STEEL, MAT_ROOF)
             mb.add_quad((kx_v - 0.45, -44.46, zf + 0.55), (kx_v + 0.45, -44.46, zf + 0.55),
-                        (kx_v + 0.45, -44.46, zf + 1.78), (kx_v - 0.45, -44.46, zf + 1.78), UV_LIGHT_COOL, MAT_INT_LIT)
+                        (kx_v + 0.45, -44.46, zf + 1.78), (kx_v - 0.45, -44.46, zf + 1.78), UV_LIGHT_COOL, MAT_SIGN_LIT)
 
-    # 5. MODEST NUMBER OF STATIC LOW-POLY PASSENGERS & STAFF (24 FIGURES, LOD0 ONLY, ~250 TRIS EACH!)
-    # Generic muted clothing, NO faces/likenesses, NO logos; organically placed near lit active gates & cafe!
+
+def build_concourse_people(mb: MeshBuilder, detail: int = 0):
+    """Modest number of static low-poly passengers & staff (26 figures, LOD0 ONLY, ~240-310 tris each).
+    Generic muted clothing, NO faces/likenesses, NO logos; organically placed near lit active gates & cafe."""
     if detail != 0:
         return
+
+    zf = 5.08  # plan exact Level 2 Gate floor elevation
+
+    def add_rot_box(cx, cy, lx0, lx1, ly0, ly1, z0, z1, yaw, uv, mat_idx):
+        _add_rot_box(mb, cx, cy, lx0, lx1, ly0, ly1, z0, z1, yaw, uv, mat_idx)
 
     mb.set_part("Concourse_People")
     # Muted wardrobe palette reusing existing matte atlas patches (zero new textures!)
@@ -2680,13 +2711,9 @@ def build_roof_equipment(mb: MeshBuilder, detail: int = 0):
         mb.add_cylinder((-47.5, -64.8, 13.12), (47.5, -64.8, 13.12), 0.016, 0.016, 4, UV_COPPER, MAT_ROOF)
 
 
-def build_ground_contact_and_signage(mb: MeshBuilder, detail: int = 0):
-    """Curbside sidewalk plinth, monument sign, safety bollards, airside & service wall packs, globe lamps, flagpoles."""
-    # 1. Raised Concrete Curbside Sidewalk Plinth wrapping North Landside Frontage
-    mb.add_box(-57.0, 62.0, 19.5, 32.5, 0.0, 0.18, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
-    mb.add_box(-13.5, 14.0, 32.5, 45.8, 0.0, 0.15, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
-
-    # 2. Iconic Bilingual Entrance Monument Sign (3D recessed sign cabinet on BOTH faces — ZERO flat cards!)
+def build_monument_sign(mb: MeshBuilder, detail: int = 0):
+    """Iconic Bilingual Entrance Monument Sign (3D recessed sign cabinet on BOTH faces — ZERO flat cards!)."""
+    mb.set_part("Monument_Sign")
     mx, my = -24.5, 45.2
     mb.add_box(mx - 2.9, mx + 2.9, my - 0.52, my + 0.52, 0.0, 1.15, UV_STONE, MAT_MASONRY, tile_m=2.8)
     mb.add_box(mx - 3.05, mx + 3.05, my - 0.62, my + 0.62, 1.15, 1.38, UV_WHITE_ALU, MAT_WALLS)
@@ -2705,6 +2732,14 @@ def build_ground_contact_and_signage(mb: MeshBuilder, detail: int = 0):
             # 3D ground floodlight housing + hooded bezel + 3D recessed glass lens block!
             mb.add_box(ux - 0.18, ux + 0.18, my + 0.95, my + 1.25, 0.14, 0.42, UV_DARK_STEEL, MAT_ROOF)
             mb.add_box(ux - 0.14, ux + 0.14, my + 0.91, my + 0.96, 0.20, 0.39, UV_LIGHT_WARM, MAT_WALLS)
+
+
+def build_site_fixtures(mb: MeshBuilder, detail: int = 0):
+    """Curbside sidewalk plinth, safety bollards, airside & service wall packs, globe lamps, flagpoles."""
+    mb.set_part("Site_Fixtures")
+    # 1. Raised Concrete Curbside Sidewalk Plinth wrapping North Landside Frontage
+    mb.add_box(-57.0, 62.0, 19.5, 32.5, 0.0, 0.18, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
+    mb.add_box(-13.5, 14.0, 32.5, 45.8, 0.0, 0.15, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
 
     if detail >= 2:
         return
@@ -2764,27 +2799,251 @@ def build_ground_contact_and_signage(mb: MeshBuilder, detail: int = 0):
             mb.add_cylinder((fx, 44.2, 12.2), (fx, 44.2, 12.42), 0.09, 0.02, 8, UV_YELLOW, MAT_ROOF)
 
 
-def assemble_terminal_lod(name: str, detail: int, mats: list, col, triangulate: bool = True):
-    """Build complete KPBG passenger terminal at LOD detail level (0=Hero, 1=Mid, 2=Far).
-    Per design note: moving jet bridges are excluded from terminal LODs; fixed gate stubs & Gate 4 walkway are included."""
-    mb = MeshBuilder()
-    build_2007_core(mb, detail=detail)
-    build_porte_cochere_and_atrium(mb, detail=detail)
-    build_curbside_canopy(mb, detail=detail)
+def _build_both_wings_2018(mb: MeshBuilder, detail: int = 0):
     build_wing_2018(mb, is_west=True, detail=detail)
     build_wing_2018(mb, is_west=False, detail=detail)
-    build_lower_wings_and_connector(mb, detail=detail)
-    build_south_concourse(mb, detail=detail)
-    build_concourse_interior(mb, detail=detail)
-    build_concourse_furniture_and_people(mb, detail=detail)
-    build_gate_fixed_stubs(mb, detail=detail)
-    build_roof_equipment(mb, detail=detail)
-    build_ground_contact_and_signage(mb, detail=detail)
 
-    obj = mb.to_object(name, mats, col, triangulate=triangulate)
-    tri_count = len(obj.data.polygons)
-    print(f"Built {name} (detail={detail}): {tri_count:,} triangles, {len(obj.data.vertices):,} verts")
-    return obj, tri_count
+
+# Ordered list of modular generated terminal parts: (base_name, builder_fn, max_detail)
+# LOD0 objects use `base_name`; LOD1 use `<base_name>_LOD1`; LOD2 use `<base_name>_LOD2`.
+TERMINAL_PART_SPECS = (
+    ("KPBG_Core_2007",           build_2007_core,                 2),
+    ("KPBG_Chimneys",            build_chimneys,                  2),
+    ("KPBG_Porte_Cochere",       build_porte_cochere_and_atrium,  2),
+    ("KPBG_Entrance_Canopy",     build_curbside_canopy,           2),
+    ("KPBG_Wings_2018",          _build_both_wings_2018,          2),
+    ("KPBG_Lower_Connector",     build_lower_wings_and_connector, 2),
+    ("KPBG_Concourse_Shell",     build_south_concourse,           2),
+    ("KPBG_Concourse_Interior",  build_concourse_interior,        1),
+    ("KPBG_Concourse_Furniture", build_concourse_furniture,       1),
+    ("KPBG_Concourse_People",    build_concourse_people,          0),
+    ("KPBG_Gate_Stubs",          build_gate_fixed_stubs,          2),
+    ("KPBG_Rooftop_Units",       build_roof_equipment,            2),
+    ("KPBG_Monument_Sign",       build_monument_sign,             2),
+    ("KPBG_Site_Fixtures",       build_site_fixtures,             2),
+)
+
+
+def _mesh_tri_count(obj) -> int:
+    """Return triangulated polygon count of a mesh object (counting quads as 2 tris, n-gons as n-2)."""
+    if obj.type != "MESH" or obj.data is None:
+        return 0
+    return sum(max(0, len(p.vertices) - 2) for p in obj.data.polygons)
+
+
+def assemble_terminal_lod_parts(detail: int, mats: list, col, triangulate: bool = True):
+    """Build the KPBG passenger terminal as modular named Blender objects for one LOD level (0=Hero, 1=Mid, 2=Far).
+    Per design note: moving jet bridges are excluded from terminal LODs; fixed gate stubs & Gate 4 walkway are included.
+    Returns (dict[obj_name -> obj], total_triangles)."""
+    suffix = "" if detail == 0 else f"_LOD{detail}"
+    parts = {}
+    total_tris = 0
+    for base_name, builder_fn, max_detail in TERMINAL_PART_SPECS:
+        if detail > max_detail:
+            continue
+        obj_name = f"{base_name}{suffix}"
+        mb = MeshBuilder()
+        builder_fn(mb, detail=detail)
+        if len(mb.bm.faces) == 0:
+            mb.bm.free()
+            continue
+        obj = mb.to_object(obj_name, mats, col, triangulate=triangulate)
+        t_cnt = _mesh_tri_count(obj)
+        total_tris += t_cnt
+        parts[obj_name] = obj
+    print(f"Built Terminal_LOD{detail} ({len(parts)} modular parts): {total_tris:,} triangles")
+    return parts, total_tris
+
+
+def apply_manual_overrides(lod_cols: dict, mats: list, manual_dir: str):
+    """Scan terminal/manual/*.blend and replace generated terminal objects of the same name.
+
+    Rules:
+      - Objects are matched by exact name against all generated objects in Terminal_LOD0/1/2:
+          * `<Name>` replaces the LOD0 object; generated `<Name>_LOD1` and `<Name>_LOD2` stay unless also supplied.
+          * `<Name>_LOD1` / `<Name>_LOD2` replace the corresponding lower LOD objects when present.
+      - Every material slot on a manual object must match one of the canonical generated material names
+        (trailing Blender `.001` library suffixes are stripped and rebound to the canonical datablock).
+      - Any manual object with missing or unknown materials is REJECTED with a clear message and the generated part is kept.
+    Returns (replaced_records, rejected_records).
+    """
+    canonical_mats = {m.name: m for m in mats}
+    allowed_names_str = ", ".join(sorted(canonical_mats.keys()))
+
+    # Map every generated object name -> (obj, col, lod_idx)
+    gen_map = {}
+    for lod_idx, col in lod_cols.items():
+        for o in list(col.objects):
+            if o.type == "MESH":
+                gen_map[o.name] = (o, col, lod_idx)
+
+    replaced = []
+    rejected = []
+    if not os.path.isdir(manual_dir):
+        print(f"Manual overrides: directory not found ({manual_dir}); keeping all generated parts.")
+        return replaced, rejected
+
+    blend_files = sorted(glob.glob(os.path.join(manual_dir, "*.blend")))
+    if not blend_files:
+        print(f"Manual overrides: no .blend files in {manual_dir}; keeping all generated parts.")
+        return replaced, rejected
+
+    seen_replaced = {}  # obj_name -> source .blend basename
+    for bpath in blend_files:
+        bname = os.path.basename(bpath)
+        existing_mats = set(bpy.data.materials)
+        existing_imgs = set(bpy.data.images)
+        existing_meshes = set(bpy.data.meshes)
+
+        with bpy.data.libraries.load(bpath, link=False) as (data_from, data_to):
+            candidate_names = [n for n in data_from.objects if n in gen_map]
+            unmatched_names = [n for n in data_from.objects if n not in gen_map]
+            data_to.objects = list(candidate_names)
+
+        if unmatched_names:
+            print(f"[MANUAL INFO] {bname}: ignoring non-matching object(s): {', '.join(unmatched_names)}")
+        if not candidate_names:
+            print(f"[MANUAL WARN] {bname}: no object names matched generated terminal parts; skipped.")
+            continue
+
+        for orig_name, man_obj in zip(candidate_names, data_to.objects):
+            if man_obj is None:
+                continue
+            if man_obj.type != "MESH" or man_obj.data is None:
+                msg = f"object is type '{man_obj.type}', expected MESH"
+                print(f"[MANUAL REJECTED] {bname} :: {orig_name} -> {msg}. Keeping generated part.")
+                rejected.append((bname, orig_name, msg))
+                bpy.data.objects.remove(man_obj, do_unlink=True)
+                continue
+
+            # Validate EVERY material slot against canonical terminal materials
+            unknown_mats = []
+            rebind_list = []
+            if len(man_obj.data.materials) == 0:
+                unknown_mats.append("<no material assigned>")
+            else:
+                for slot_idx, slot_mat in enumerate(man_obj.data.materials):
+                    if slot_mat is None:
+                        unknown_mats.append(f"<empty slot {slot_idx}>")
+                        continue
+                    base_mname = re.sub(r"\.\d{3}$", "", slot_mat.name)
+                    if base_mname not in canonical_mats:
+                        unknown_mats.append(slot_mat.name)
+                    else:
+                        rebind_list.append((slot_idx, canonical_mats[base_mname]))
+
+            if unknown_mats:
+                msg = f"unknown material(s): {', '.join(unknown_mats)} (allowed: {allowed_names_str})"
+                print(f"[MANUAL REJECTED] {bname} :: {orig_name} -> {msg}. Keeping generated part.")
+                rejected.append((bname, orig_name, msg))
+                man_mesh = man_obj.data
+                bpy.data.objects.remove(man_obj, do_unlink=True)
+                if man_mesh and man_mesh.users == 0:
+                    bpy.data.meshes.remove(man_mesh)
+                continue
+
+            # Rebind all material slots to the canonical generated material datablocks
+            for slot_idx, canon_mat in rebind_list:
+                man_obj.data.materials[slot_idx] = canon_mat
+
+            gen_obj, target_col, lod_idx = gen_map[orig_name]
+            gen_tris = _mesh_tri_count(gen_obj)
+            man_tris = _mesh_tri_count(man_obj)
+            hide_vp = gen_obj.hide_viewport
+            hide_rn = gen_obj.hide_render
+
+            if orig_name in seen_replaced:
+                print(f"[MANUAL WARN] {bname} :: {orig_name} overrides earlier manual file {seen_replaced[orig_name]}.")
+
+            # Delete generated object + mesh, install manual object in the exact same collection & LOD state
+            gen_mesh = gen_obj.data
+            bpy.data.objects.remove(gen_obj, do_unlink=True)
+            if gen_mesh and gen_mesh.users == 0:
+                bpy.data.meshes.remove(gen_mesh)
+
+            if man_obj.name not in target_col.objects:
+                target_col.objects.link(man_obj)
+            man_obj.name = orig_name
+            man_obj.data.name = orig_name
+            man_obj.hide_viewport = hide_vp
+            man_obj.hide_render = hide_rn
+
+            gen_map[orig_name] = (man_obj, target_col, lod_idx)
+            seen_replaced[orig_name] = bname
+            replaced.append((bname, orig_name, lod_idx, gen_tris, man_tris))
+
+        # Purge any duplicate materials, images, or meshes pulled in from the manual .blend
+        for m in list(bpy.data.materials):
+            if m not in existing_mats and m.users == 0:
+                bpy.data.materials.remove(m)
+        for im in list(bpy.data.images):
+            if im not in existing_imgs and im.users == 0:
+                bpy.data.images.remove(im)
+        for me in list(bpy.data.meshes):
+            if me not in existing_meshes and me.users == 0:
+                bpy.data.meshes.remove(me)
+
+    # Print concise, high-signal build summary
+    print("=== Manual Parts Override Summary ===")
+    if replaced:
+        replaced_names = {r[1] for r in replaced}
+        for bname, oname, lod_idx, g_tris, m_tris in replaced:
+            base = re.sub(r"_LOD[12]$", "", oname)
+            lod_note = ""
+            if lod_idx == 0:
+                kept = [f"LOD{k}" for k in (1, 2) if f"{base}_LOD{k}" in gen_map and f"{base}_LOD{k}" not in replaced_names]
+                if kept:
+                    lod_note = f" (generated kept for {', '.join(kept)})"
+            delta = m_tris - g_tris
+            print(f"  REPLACED [LOD{lod_idx}] {oname} <- manual/{bname} ({g_tris:,} -> {m_tris:,} tris, {delta:+,}){lod_note}")
+    else:
+        print("  Replaced: 0 parts")
+    if rejected:
+        for bname, oname, msg in rejected:
+            print(f"  REJECTED {oname} <- manual/{bname}: {msg}")
+    print("=====================================")
+    return replaced, rejected
+
+
+def make_all_paths_relative(blend_path: str):
+    """Rewrite every external filepath datablock to strictly portable forward-slash `//...` paths relative to blend_path."""
+    base_dir = os.path.dirname(os.path.abspath(blend_path))
+    bpy.context.preferences.filepaths.use_relative_paths = True
+    for coll in (bpy.data.images, bpy.data.libraries, bpy.data.fonts, bpy.data.sounds):
+        for db in coll:
+            fp = getattr(db, "filepath", "")
+            if not fp:
+                continue
+            abs_p = os.path.abspath(bpy.path.abspath(fp))
+            rel_p = bpy.path.relpath(abs_p, start=base_dir).replace("\\", "/")
+            if not rel_p.startswith("//"):
+                raise RuntimeError(f"Failed to make path relative for {db.name}: {fp} -> {rel_p}")
+            db.filepath = rel_p
+
+
+def assemble_interior_half_preview(name: str, mats: list, col):
+    """Build Blender-only preview mesh of the companion SimObject's `Interior_Half` emissive lenses
+    (33 East-column ceiling LED diffusers + 4 odd drum pendant diffusers). NEVER exported in terminal glTF;
+    used only so Blender 22:00 vs 03:00 renders mirror the exact MSFS 2024 SimObject visibility switch!"""
+    mb = MeshBuilder()
+    mb.set_part("SimObject_Interior_Half_Preview")
+    iy_s, iy_n = -62.94, -43.65
+    zc_n, zc_s = 9.45, 11.72
+    def z_ceil(yv: float) -> float:
+        return zc_n + (zc_s - zc_n) * ((yv - iy_n) / (iy_s - iy_n))
+    for y_a, y_b in ((-58.6, -55.2), (-54.4, -51.0), (-50.2, -46.8)):
+        za, zb = z_ceil(y_a) - 0.068, z_ceil(y_b) - 0.068
+        for bi in range(11):
+            bx = CONC_GRID_X[bi] + 6.40
+            mb.add_quad((bx - 0.16, y_b, zb), (bx + 0.16, y_b, zb),
+                        (bx + 0.16, y_a, za), (bx - 0.16, y_a, za), UV_LIGHT_WARM, MAT_INT_LIT, lock_normal=True)
+    zf = 5.08
+    pendant_xs = (-34.0, -24.0, -14.0, -4.5, 6.5, 14.5, 24.5, 34.5)
+    for pi_idx in (1, 3, 5, 7):
+        dx_p = pendant_xs[pi_idx]
+        mb.add_cylinder((dx_p, -47.25, zf + 2.612), (dx_p, -47.25, zf + 2.648), 0.565, 0.565, 14, UV_LIGHT_WARM, MAT_INT_LIT)
+    obj = mb.to_object(name, mats, col, triangulate=True)
+    return obj
 
 
 def assemble_optional_jet_bridges(name: str, detail: int, mats: list, col, triangulate: bool = True):
@@ -2878,7 +3137,24 @@ def build_render_site_context(col):
 def configure_cycles(scene, quick: bool):
     addon_utils.enable("cycles")
     scene.render.engine = "CYCLES"
+    # Prefer OptiX/CUDA GPU if present for fast high-quality renders, falling back cleanly to CPU.
     scene.cycles.device = "CPU"
+    try:
+        cprefs = bpy.context.preferences.addons["cycles"].preferences
+        for dev_type in ("OPTIX", "CUDA"):
+            try:
+                cprefs.compute_device_type = dev_type
+                cprefs.get_devices()
+                gpus = [d for d in cprefs.devices if d.type == dev_type]
+                if gpus:
+                    for d in cprefs.devices:
+                        d.use = (d.type == dev_type)
+                    scene.cycles.device = "GPU"
+                    break
+            except Exception:
+                pass
+    except Exception:
+        pass
     scene.cycles.samples = 28 if quick else 64
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.025 if quick else 0.015
@@ -2981,23 +3257,12 @@ def build_dusk_practical_lights(col):
     ]:
         add_point(f"WP_{wx}_{wy}", (wx, wy, wz), 3800.0, (1.0, 0.78, 0.48), radius=0.32)
 
-    # 8. Even Warm-White Level 2 Concourse Interior Ceiling Area Lights (11 identical panels centered in plan bays 55..44!)
-    # Restrained architectural output (1,650 W each, ~3200K) so interior reads with warm depth & crisp glowing LED slots
-    # rather than blowing out white, allowing the tinted glass & dusk sky reflection to read clearly over the interior!
-    for bi, lx in enumerate(CONC_BAY_CX):
-        ld = bpy.data.lights.new(f"ConcInt_{bi}", type="AREA")
-        ld.shape = "RECTANGLE"
-        ld.size = 6.8
-        ld.size_y = 5.0
-        ld.energy = 1650.0
-        ld.color = (1.0, 0.85, 0.64)  # warm-white ~3200K architectural interior glow (no white lightbox blowout!)
-        if hasattr(ld, "spread"):
-            ld.spread = math.radians(145.0)
-        lo = bpy.data.objects.new(f"ConcInt_{bi}", ld)
-        lo.location = Vector((lx, -53.8, 9.75))
-        lo.rotation_euler = (0.0, 0.0, 0.0)
-        col.objects.link(lo)
-        lights.append(lo)
+    # 8. Warm-Neutral Level 2 Concourse Interior Omnidirectional Lights matching MSFS 2024 ModelLib + SimObject split:
+    #   - 11 ALWAYS-ON West-row lights (`ConcAlways_00..10`, 1500 W each, 3600K)
+    #   - 11 SCHEDULED East-row lights (`ConcHalf_00..10`, 3800 W each, 3600K — hidden 02:00-04:00!)
+    for bi in range(11):
+        add_point(f"ConcAlways_{bi:02d}", (CONC_GRID_X[bi] + 2.13, -55.0, 8.15), 1500.0, (1.0, 0.90, 0.76), radius=0.85)
+        add_point(f"ConcHalf_{bi:02d}",   (CONC_GRID_X[bi] + 6.40, -55.8, 8.25), 3800.0, (1.0, 0.90, 0.76), radius=0.85)
 
     return lights
 
@@ -3030,7 +3295,7 @@ def add_camera(name: str, loc, target, lens_mm: float, col, ortho=False, ortho_s
 
 # ---------------------------------------------------------------------------
 # MSFS 2024 SDK Lighting Schedule & glTF Extension Helpers
-# Verified directly against C:\MSFS 2024 SDK\Tools\Blender\addons\io_scene_gltf2_msfs_2024\
+# Verified directly against an absolute path 2024 SDK\Tools\Blender\addons\io_scene_gltf2_msfs_2024\
 # (asobo_street_light.py, msfs_light_extensions.py, msfs_lights.py,
 #  asobo_material_day_night_switch.py, asobo_material_emissive.py, asobo_material_glass.py)
 # ---------------------------------------------------------------------------
@@ -3100,21 +3365,23 @@ def _msfs_light_node(name: str, bl_pos, bl_dir, kelvin: float, intensity_cd: flo
 
 def build_msfs2024_light_nodes() -> list:
     """
-    Author the 6 ALWAYS-ON 24-hour interior concourse ASOBO_street_light nodes on the Terminal ModelLib
-    (even-indexed bays 0, 2, 4, 6, 8, 10 covering Gates 1-4 & central concourse; present identically on
-    LOD0, LOD1, and LOD2 per SDK 'Light Tools' NOTE).
+    Author the 11 ALWAYS-ON 24-hour interior concourse ASOBO_street_light nodes on the Terminal ModelLib
+    (West fixture column of every bay 0..10; 360-deg omnidirectional 3600K warm-neutral white at 5,500 cd night /
+    45,000 cd day so the light grey-beige floor, back wall, ceiling, columns, seating, and mullions read brightly
+    and evenly from 15 m, 50 m, and 300 m; present identically on LOD0, LOD1, and LOD2 per SDK 'Light Tools' NOTE).
 
-    All 34 switchable exterior & scheduled interior lights live in the companion scenery SimObject
-    `kpbg_terminal_lights` (generated by terminal/make_lights_simobject.py) so MSFS 2024 RPN <Behaviors>
-    control not-day, rain/snow precipitation, and 02:00-04:00 overnight half-lighting!
+    All 40 switchable exterior & scheduled overnight interior lights (including the 11 matching East-column
+    7,500 cd `LGT_ConcHalf_00..10` lights + 33 alternating ceiling LED rows + 4 drum pendants) live in the
+    companion scenery SimObject `kpbg_terminal_lights` (terminal/make_lights_simobject.py) so MSFS 2024 RPN
+    <Behaviors> control not-day, rain/snow precipitation, and 02:00-04:00 overnight half-lighting!
     """
     nodes = []
-    for bi in (0, 2, 4, 6, 8, 10):
-        lx = CONC_BAY_CX[bi]
+    for bi in range(11):
+        lx = CONC_GRID_X[bi] + 2.13
         nodes.append(_msfs_light_node(
-            f"LGT_ConcAlways_{bi:02d}", (lx, -54.0, 9.65), (0.0, 0.0, -1.0),
-            kelvin=4000.0, intensity_cd=6000.0, cone_deg=145.0,
-            day_night_cycle=False, daytime_intensity_cd=45000.0, flare_enabled=False,
+            f"LGT_ConcAlways_{bi:02d}", (lx, -55.0, 7.95), (0.0, 0.0, -1.0),
+            kelvin=3600.0, intensity_cd=4500.0, cone_deg=360.0,
+            day_night_cycle=False, daytime_intensity_cd=35000.0, flare_enabled=False,
         ))
     return nodes
 
@@ -3226,8 +3493,9 @@ def export_gltf_lod(obj, out_gltf_dir: str, filename: str, mats: list,
             _add_ext("ASOBO_material_emissive")
 
         elif mname == "KPBG_Terminal_Glass":
-            # Painted non-concourse windows & dark door vision panels: reflective dark glass by day, warm lit at night!
-            gm["emissiveFactor"] = [45.0, 45.0, 45.0]
+            # Painted non-concourse windows, LOD2 concourse fallback & dark door vision panels:
+            # Reflective dark glass by day, warm evenly lit (~65 cd/m^2) at night!
+            gm["emissiveFactor"] = [65.0, 65.0, 65.0]
             exts["ASOBO_material_day_night_switch"] = {"enabled": True}
             exts["ASOBO_material_emissive"] = {
                 "emissiveDayMultiplier": 0.0,
@@ -3237,11 +3505,13 @@ def export_gltf_lod(obj, out_gltf_dir: str, filename: str, mats: list,
             _add_ext("ASOBO_material_emissive")
 
         elif mname == "KPBG_Terminal_Interior_Lit":
-            # 24/7 ALWAYS-ON glazed concourse interior (always-on ceiling LEDs, drum pendants, wayfinding, FIDS, warm bounce):
-            # NO day/night switch! Higher emissiveDayMultiplier (3.5) keeps fixtures & hall visible behind sunlit glass!
-            gm["emissiveFactor"] = [45.0, 45.0, 45.0]
+            # 24/7 ALWAYS-ON glazed concourse interior (SDK 'Exterior Lights': emissiveFactor is in cd/m^2!):
+            # 420 cd/m^2 ceiling LED troffers & drum pendants + gamma-calibrated ~26-36 cd/m^2 indirect bounce on
+            # floor/back wall/ceiling (plus 22 real 360-deg ASOBO_street_light emitters!).
+            # emissiveDayMultiplier=2.0 keeps luminaires & interior clearly readable behind daytime sky reflections!
+            gm["emissiveFactor"] = [420.0, 420.0, 420.0]
             exts["ASOBO_material_emissive"] = {
-                "emissiveDayMultiplier": 3.5,
+                "emissiveDayMultiplier": 2.0,
                 "emissiveNightMultiplier": 1.0,
             }
             _add_ext("ASOBO_material_emissive")
@@ -3249,10 +3519,11 @@ def export_gltf_lod(obj, out_gltf_dir: str, filename: str, mats: list,
         elif mname == "KPBG_Terminal_Concourse_Glass":
             # Physically normal MSFS 2024 SDK Glass ('Translucent Elements' & asobo_material_glass.py):
             # alphaMode=BLEND, Metallic=0.0, low Roughness (0.02), very low Alpha (0.04), ASOBO_material_glass_v2!
+            # Clean neutral-cool tint [0.18, 0.22, 0.24] preserves daytime sky reflection without grey-green cast at night.
             gm["alphaMode"] = "BLEND"
             gm["doubleSided"] = False
             pbr = gm.setdefault("pbrMetallicRoughness", {})
-            pbr["baseColorFactor"] = [0.14, 0.22, 0.25, 0.04]
+            pbr["baseColorFactor"] = [0.18, 0.22, 0.24, 0.04]
             pbr["metallicFactor"] = 0.0
             pbr["roughnessFactor"] = 0.02
             exts["ASOBO_material_glass_v2"] = {"glassWidth": 0.0}
@@ -3289,11 +3560,76 @@ def export_gltf_lod(obj, out_gltf_dir: str, filename: str, mats: list,
     print(f"Exported glTF 2.0 + MSFS 2024 SDK extensions ({'1K LOD2' if use_1k_textures else '4K'}, {n_lights} ASOBO_street_light): {filepath}")
 
 
+def export_gltf_lod_collection(col, merged_name: str, out_gltf_dir: str, filename: str, mats: list,
+                               use_1k_textures: bool = False, include_sdk_lights: bool = True):
+    """Join evaluated temporary copies of all modular mesh objects in `col` into a single triangulated mesh,
+    export glTF 2.0 + MSFS 2024 SDK extensions, then delete the temporary mesh so `terminal.blend` stays modular."""
+    src_objs = sorted([o for o in col.objects if o.type == "MESH" and o.data is not None], key=lambda o: o.name)
+    if not src_objs:
+        raise RuntimeError(f"Collection {col.name} contains no mesh objects to export!")
+
+    # Temporarily ensure source objects are visible for depsgraph evaluation
+    saved_vis = [(o, o.hide_viewport, o.hide_render) for o in src_objs]
+    for o in src_objs:
+        o.hide_viewport = False
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    tmp_objs = []
+    tmp_mesh_names = []
+    for o in src_objs:
+        eval_o = o.evaluated_get(depsgraph)
+        me = bpy.data.meshes.new_from_object(eval_o, preserve_all_data_layers=True, depsgraph=depsgraph)
+        me.transform(o.matrix_world)
+        to = bpy.data.objects.new(f"__tmp_{o.name}", me)
+        bpy.context.scene.collection.objects.link(to)
+        tmp_objs.append(to)
+        tmp_mesh_names.append(me.name)
+
+    for o, hvp, hrn in saved_vis:
+        o.hide_viewport = hvp
+        o.hide_render = hrn
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for to in tmp_objs:
+        to.select_set(True)
+    bpy.context.view_layer.objects.active = tmp_objs[0]
+    if len(tmp_objs) > 1:
+        bpy.ops.object.join()
+
+    merged_obj = bpy.context.view_layer.objects.active
+    merged_obj.name = merged_name
+    merged_obj.data.name = merged_name
+
+    # Ensure strictly triangulated geometry for MSFS 2024 even if a manual part has quads/n-gons
+    bm = bmesh.new()
+    bm.from_mesh(merged_obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(merged_obj.data)
+    bm.free()
+    merged_obj.data.update()
+
+    try:
+        export_gltf_lod(merged_obj, out_gltf_dir, filename, mats,
+                        use_1k_textures=use_1k_textures, include_sdk_lights=include_sdk_lights)
+    finally:
+        merged_mesh_name = merged_obj.data.name if merged_obj.data else None
+        bpy.data.objects.remove(merged_obj, do_unlink=True)
+        if merged_mesh_name:
+            mm = bpy.data.meshes.get(merged_mesh_name)
+            if mm and mm.users == 0:
+                bpy.data.meshes.remove(mm)
+        for mn in tmp_mesh_names:
+            me = bpy.data.meshes.get(mn)
+            if me and me.users == 0:
+                bpy.data.meshes.remove(me)
+
+
 # ---------------------------------------------------------------------------
 # Main Pipeline
 # ---------------------------------------------------------------------------
 def main():
-    out_dir, quick, no_gltf, export_bridges, dusk_only, interior_pass, pass_4k, export_only = parse_args()
+    out_dir, quick, no_gltf, export_bridges, dusk_only, interior_pass, pass_4k, export_only, monument_proof, gate3_night_proof = parse_args()
     gltf_dir = os.path.join(out_dir, "gltf")
     tex_dir = os.path.join(gltf_dir, "textures")
     os.makedirs(tex_dir, exist_ok=True)
@@ -3309,26 +3645,47 @@ def main():
     scene.unit_settings.length_unit = "METERS"
 
     col_lod0 = bpy.data.collections.new("Terminal_LOD0")
-    col_lods = bpy.data.collections.new("Terminal_LOD1_LOD2")
+    col_lod1 = bpy.data.collections.new("Terminal_LOD1")
+    col_lod2 = bpy.data.collections.new("Terminal_LOD2")
     col_bridges = bpy.data.collections.new("Optional_JetBridges_Preview")
+    col_sim_prev = bpy.data.collections.new("SimObject_Lights_Preview")
     col_site = bpy.data.collections.new("Site_Context")
     col_cam = bpy.data.collections.new("Cameras_And_Lights")
-    for c in (col_lod0, col_lods, col_bridges, col_site, col_cam):
+    for c in (col_lod0, col_lod1, col_lod2, col_bridges, col_sim_prev, col_site, col_cam):
         scene.collection.children.link(c)
 
     mats = build_pbr_materials(tex_dir)
 
-    # 3. Build Terminal LOD0, LOD1, LOD2 meshes (NO moving jet bridges per design note!) + Separate Optional Bridges object
-    obj_lod0, tris_0 = assemble_terminal_lod("KPBG_Terminal_LOD0", detail=0, mats=mats, col=col_lod0, triangulate=True)
-    obj_lod1, tris_1 = assemble_terminal_lod("KPBG_Terminal_LOD1", detail=1, mats=mats, col=col_lods, triangulate=True)
-    obj_lod2, tris_2 = assemble_terminal_lod("KPBG_Terminal_LOD2", detail=2, mats=mats, col=col_lods, triangulate=True)
+    # 3. Build Modular Terminal LOD0, LOD1, LOD2 objects (NO moving jet bridges per design note!) + Separate Optional Bridges object
+    assemble_terminal_lod_parts(detail=0, mats=mats, col=col_lod0, triangulate=True)
+    assemble_terminal_lod_parts(detail=1, mats=mats, col=col_lod1, triangulate=True)
+    assemble_terminal_lod_parts(detail=2, mats=mats, col=col_lod2, triangulate=True)
     obj_bridges, tris_br = assemble_optional_jet_bridges("KPBG_JetBridges_Optional", detail=0, mats=mats, col=col_bridges, triangulate=True)
+    obj_int_half_prev = assemble_interior_half_preview("KPBG_SimObj_Interior_Half_Preview", mats=mats, col=col_sim_prev)
 
-    # Export glTF 2.0 Terminal LODs (LOD0 & LOD1 on 4K native sheets; LOD2 on dedicated 1K copies; 40 SDK lights on ALL LODs!)
+    # Hide LOD1 & LOD2 objects by default in Blender scene (applied before manual override so overrides inherit visibility)
+    for col_hi in (col_lod1, col_lod2):
+        for o in col_hi.objects:
+            o.hide_viewport = True
+            o.hide_render = True
+    # Keep obj_bridges visible in Blender review renders (clearly labelled in the notes as preview-only, NOT in terminal glTF!)
+    obj_bridges.hide_viewport = False
+    obj_bridges.hide_render = False
+
+    # 3b. Apply any hand-made part overrides from terminal/manual/*.blend!
+    manual_dir = os.path.join(TERM_DIR, "manual")
+    apply_manual_overrides({0: col_lod0, 1: col_lod1, 2: col_lod2}, mats, manual_dir)
+
+    tris_0 = sum(_mesh_tri_count(o) for o in col_lod0.objects)
+    tris_1 = sum(_mesh_tri_count(o) for o in col_lod1.objects)
+    tris_2 = sum(_mesh_tri_count(o) for o in col_lod2.objects)
+    print(f"Final Terminal Totals (post-manual): LOD0={tris_0:,} tris, LOD1={tris_1:,} tris, LOD2={tris_2:,} tris")
+
+    # Export glTF 2.0 Terminal LODs (LOD0 & LOD1 on 4K native sheets; LOD2 on dedicated 1K copies; 6 always-on SDK lights on ALL LODs!)
     if not no_gltf:
-        export_gltf_lod(obj_lod0, gltf_dir, "kpbg_terminal_LOD0.gltf", mats, use_1k_textures=False, include_sdk_lights=True)
-        export_gltf_lod(obj_lod1, gltf_dir, "kpbg_terminal_LOD1.gltf", mats, use_1k_textures=False, include_sdk_lights=True)
-        export_gltf_lod(obj_lod2, gltf_dir, "kpbg_terminal_LOD2.gltf", mats, use_1k_textures=True, include_sdk_lights=True)
+        export_gltf_lod_collection(col_lod0, "KPBG_Terminal_LOD0", gltf_dir, "kpbg_terminal_LOD0.gltf", mats, use_1k_textures=False, include_sdk_lights=True)
+        export_gltf_lod_collection(col_lod1, "KPBG_Terminal_LOD1", gltf_dir, "kpbg_terminal_LOD1.gltf", mats, use_1k_textures=False, include_sdk_lights=True)
+        export_gltf_lod_collection(col_lod2, "KPBG_Terminal_LOD2", gltf_dir, "kpbg_terminal_LOD2.gltf", mats, use_1k_textures=True, include_sdk_lights=True)
         # Export companion SimObject kpbg_terminal_lights (all 34 switchable exterior & scheduled interior lights!)
         sim_script = os.path.join(TERM_DIR, "make_lights_simobject.py")
         if os.path.exists(sim_script):
@@ -3343,13 +3700,6 @@ def main():
             import shutil
             for fn in ("kpbg_detail_mottle.png", "kpbg_detail_mottle.png.xml"):
                 shutil.copy2(os.path.join(tex_dir, fn), os.path.join(br_tex, fn))
-
-    for o in (obj_lod1, obj_lod2):
-        o.hide_viewport = True
-        o.hide_render = True
-    # Keep obj_bridges visible in Blender review renders (clearly labelled in the notes as preview-only, NOT in terminal glTF!)
-    obj_bridges.hide_viewport = False
-    obj_bridges.hide_render = False
 
     # 4. Build surrounding apron/curb site context & practical dusk lights
     build_render_site_context(col_site)
@@ -3380,23 +3730,26 @@ def main():
         ("Cam_Close_Glazing_3", (32.0,  -78.0, 1.7), (15.5, -63.0, 6.8), 38.0, False, 0),
         ("Cam_Close_Glazing_4", (32.0,  -78.0, 6.0), (15.5, -63.0, 7.2), 38.0, False, 0),
         # FOUR STRAIGHT-ON SIGN ASPECT-RATIO VERIFICATION CAMERAS!
-        ("Cam_Sign_Monument",   (-24.5, 53.5, 2.3),   (-24.5, 45.6, 2.3),  42.0, False, 0),
+        ("Cam_Sign_Monument",   (-24.5, 54.0, 2.25),  (-24.5, 45.2, 2.15),  38.0, False, 0),
         ("Cam_Sign_Departures", (-39.75, 39.2, 5.05), (-39.75, 31.6, 5.05), 45.0, False, 0),
         ("Cam_Sign_Arrivals",   (42.75, 39.2, 5.05),  (42.75, 31.6, 5.05),  45.0, False, 0),
         ("Cam_Sign_Gate3",      (GATE3_X, -72.0, 9.28), (GATE3_X, -66.5, 9.28), 48.0, False, 0),
+        # GATE 3 NIGHT COMPARISON CAMERA (matches in-sim close-sheet / 0deff657 view showing Bays 7-9 + doors below!)
+        ("Cam_Gate3_Night",     (GATE3_X, -82.5, 5.1),  (GATE3_X, -62.5, 6.2),  35.0, False, 0),
     ]
     cams = {}
     for cname, loc, tgt, lens, ortho, oscale in cam_specs:
         cams[cname] = add_camera(cname, loc, tgt, lens, col_cam, ortho=ortho, ortho_scale=oscale)
 
-    # Save .blend with daylight state & South Airside camera active
+    # Save .blend with daylight state, South Airside camera active, and strictly relative (//) paths!
     setup_sky(scene, is_dusk=False)
     set_emissive_strength(mats, 0.0)
     set_lights_enabled(dusk_lights, False)
     scene.camera = cams["Cam_South_Airside"]
     blend_path = os.path.join(out_dir, "terminal.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    print(f"Saved {blend_path}")
+    make_all_paths_relative(blend_path)
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path, relative_remap=False)
+    print(f"Saved {blend_path} (all paths relative)")
 
     if export_only:
         print(f"EXPORT-ONLY DONE. Terminal LOD0={tris_0:,} tris, LOD1={tris_1:,} tris, LOD2={tris_2:,} tris; Optional Bridges={tris_br:,} tris.")
@@ -3467,6 +3820,61 @@ def main():
             ("Cam_Sign_Gate3",    "kpbg-terminal-sign-gate3.png"),
             ("Cam_South_Airside", "kpbg-terminal-south-dusk.png"),
         ]
+    if monument_proof:
+        # Fast targeted daylight verification of manual monument sign override (straight-on + entrance context)
+        day_jobs = [
+            ("Cam_Sign_Monument",  "kpbg-terminal-sign-monument.png"),
+            ("Cam_Close_Entrance", "kpbg-terminal-close-entrance.png"),
+        ]
+        dusk_jobs = []
+        glazing_dusk_jobs = []
+
+    if gate3_night_proof:
+        # Targeted night comparison of Gate 3 at 22:00 (full interior ON) vs 03:00 (Interior_Half OFF!)
+        nt_w = scene.world.node_tree
+        nt_w.nodes.clear()
+        w_out = nt_w.nodes.new("ShaderNodeOutputWorld")
+        w_bg = nt_w.nodes.new("ShaderNodeBackground")
+        w_bg.inputs["Color"].default_value = (0.012, 0.018, 0.032, 1.0)
+        w_bg.inputs["Strength"].default_value = 0.025
+        nt_w.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
+        scene.view_settings.exposure = 0.25
+        scene.camera = cams["Cam_Gate3_Night"]
+        obj_bridges.hide_render = True
+
+        # Calibrate Cycles emissives so 420 cd/m^2 LED strips read bright and ~14-18 cd/m^2 floor/wall indirect bounce
+        # lets the 22 real omnidirectional point lights drive the ~1/3 overall brightness drop from 22:00 -> 03:00!
+        set_emissive_strength(mats, 2.8)
+        for m in mats:
+            if m.name == "KPBG_Terminal_Interior_Lit":
+                bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf:
+                    bsdf.inputs["Emission Strength"].default_value = 2.4
+            elif m.name == "KPBG_Terminal_Sign_Lit":
+                bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf:
+                    bsdf.inputs["Emission Strength"].default_value = 2.4
+
+        # 1) 22:00 Full Interior Lighting (ALL 22 interior lights + ALL 66 ceiling LED bars + 8 drum pendants ON!)
+        set_lights_enabled(dusk_lights, True)
+        obj_int_half_prev.hide_render = False
+        scene.render.filepath = os.path.join(out_dir, "kpbg-terminal-gate3-2200.png")
+        print(f"Rendering NIGHT 22:00 Gate 3 comparison ({rx}x{ry})...")
+        bpy.ops.render.render(write_still=True)
+
+        # 2) 03:00 Half-Interior Overnight Rule (`Interior_Half` hidden: 33 East-row LED bars + 4 odd pendants + 11 ConcHalf lights OFF!)
+        for lo in dusk_lights:
+            if lo.name.startswith("ConcHalf_"):
+                lo.hide_render = True
+        obj_int_half_prev.hide_render = True
+        scene.render.filepath = os.path.join(out_dir, "kpbg-terminal-gate3-0300.png")
+        print(f"Rendering NIGHT 03:00 Gate 3 comparison ({rx}x{ry})...")
+        bpy.ops.render.render(write_still=True)
+
+        obj_int_half_prev.hide_render = False
+        obj_bridges.hide_render = False
+        print(f"GATE3 NIGHT PROOF DONE. Terminal LOD0={tris_0:,} tris, LOD1={tris_1:,} tris, LOD2={tris_2:,} tris.")
+        return
 
     # Day renders
     if day_jobs:
@@ -3480,22 +3888,24 @@ def main():
             bpy.ops.render.render(write_still=True)
 
     # Dusk renders (4 exterior sides w/ preview bridges, then 4 oblique airside glazing close-ups w/ bridges hidden!)
-    setup_sky(scene, is_dusk=True)
-    set_emissive_strength(mats, 2.8)
-    set_lights_enabled(dusk_lights, True)
-    for cname, fname in dusk_jobs:
-        scene.camera = cams[cname]
-        scene.render.filepath = os.path.join(out_dir, fname)
-        print(f"Rendering DUSK {fname} ({rx}x{ry})...")
-        bpy.ops.render.render(write_still=True)
+    if dusk_jobs or glazing_dusk_jobs:
+        setup_sky(scene, is_dusk=True)
+        set_emissive_strength(mats, 2.8)
+        set_lights_enabled(dusk_lights, True)
+        for cname, fname in dusk_jobs:
+            scene.camera = cams[cname]
+            scene.render.filepath = os.path.join(out_dir, fname)
+            print(f"Rendering DUSK {fname} ({rx}x{ry})...")
+            bpy.ops.render.render(write_still=True)
 
-    obj_bridges.hide_render = True
-    for cname, fname in glazing_dusk_jobs:
-        scene.camera = cams[cname]
-        scene.render.filepath = os.path.join(out_dir, fname)
-        print(f"Rendering DUSK GLAZING CLOSEUP {fname} ({rx}x{ry})...")
-        bpy.ops.render.render(write_still=True)
-    obj_bridges.hide_render = False
+        if glazing_dusk_jobs:
+            obj_bridges.hide_render = True
+            for cname, fname in glazing_dusk_jobs:
+                scene.camera = cams[cname]
+                scene.render.filepath = os.path.join(out_dir, fname)
+                print(f"Rendering DUSK GLAZING CLOSEUP {fname} ({rx}x{ry})...")
+                bpy.ops.render.render(write_still=True)
+            obj_bridges.hide_render = False
 
     print(f"DONE. Terminal LOD0={tris_0:,} tris, LOD1={tris_1:,} tris, LOD2={tris_2:,} tris; Optional Bridges={tris_br:,} tris.")
 

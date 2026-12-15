@@ -57,7 +57,7 @@ and go off after dawn. `terminal/daycycle.py` renders it; the sun table is in `t
 | ![Concourse roof and equipment](docs/previews/kpbg-terminal-close-roof-concourse.jpg) | ![Airside by day](docs/previews/kpbg-terminal-south-day.jpg) |
 | ![Gate sign and hold room](docs/previews/kpbg-terminal-sign-gate3.jpg) | ![Monument sign](docs/previews/kpbg-terminal-sign-monument.jpg) |
 
-Current version: **0.2.0** (see `CHANGELOG.md`). Versions follow semantic versioning; the version of an
+Current version: **0.2.1** (see `CHANGELOG.md`). Versions follow semantic versioning; the version of an
 installed copy is the `package_version` in its `manifest.json`.
 
 ## What is here
@@ -92,20 +92,21 @@ Each release carries three downloads: the built package, the generated sources, 
 
 | | |
 |---|---|
-| ![Gate 3 by day in the simulator](docs/in-sim-gate3-day.jpg) | ![Gate 3 at night in the simulator](docs/in-sim-gate3-night.jpg) |
+| ![Gate 3 by day in the simulator](docs/in-sim-gate3-day.jpg) | ![Gate 3 at 22:00 in the simulator](docs/in-sim-gate3-night.jpg) |
+| ![Gate 3 at 03:00, half the interior lights off](docs/in-sim-gate3-0300.jpg) | |
 | ![Landside at night in the simulator](docs/in-sim-landside-night.jpg) | ![Airside at night in the simulator](docs/in-sim-airside-night.jpg) |
 
 A built package is attached to the latest release: unzip it and put the `reproscenes-pbg-terminal` folder in
 the Community folder. It places the terminal at its real position at KPBG and excludes the stock buildings on
 the same ground.
 
-State of the simulator test (simulator 1.9.36, version 0.2.0 installed from the Community folder): the
+State of the simulator test (simulator 1.9.36, version 0.2.1 installed from the Community folder): the
 package builds with an empty error report; the terminal and its light object draw in place. By day the
-interior shows through the concourse glass and the door and window panels are unlit; after dark the
-interior, the signs, the wall lights and the apron floods are on. The light object switches its fixture
-groups by rule (time of day, clock, precipitation), a method tested on a separate rig. Not yet confirmed on
-the terminal: the 02:00 to 04:00 half-interior schedule (no visible difference at 03:00) and the rain rule.
-Not yet checked: level of detail switch distances, jetway placement, performance. No collision mesh yet.
+interior shows through the concourse glass and the door and window panels are unlit. At night the concourse
+is brightly lit and reads as open, with the signs, wall lights and apron floods on; from 02:00 to 04:00
+alternate ceiling rows are off and the hall is visibly dimmer. The rain rule is tested on a separate rig, not
+yet on the terminal. Not yet checked: level of detail switch distances, jetway placement, performance. No
+collision mesh yet.
 
 ## Licence
 
