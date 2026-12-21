@@ -8,6 +8,14 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.5 - 2026-12-21
+
+- Added static sliding glass entrances at the atrium and both vestibules. Removed
+  curbside slabs and brought glazing to grade so airport markings remain visible.
+- Replaced paired rectangular guards and pointed posts with round safety-yellow
+  bollards. Extended foundations 35 cm below grade for terrain variation.
+  Door and bollard dimensions and details are ASSUMED.
+
 ## 0.2.4 - 2026-12-21
 
 - Preserved outward normals on the terminal walls, columns and curved wing fascias.

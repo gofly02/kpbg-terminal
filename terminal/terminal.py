@@ -580,6 +580,8 @@ class MeshBuilder:
             corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
             for a, b in zip(corners, corners[1:] + corners[:1]):
                 self.add_masonry_side(a, b, z0, z1, uv_side)
+            # Below-grade foundation tolerates terrain mesh changes without shifting courses.
+            self.add_box(x0, x1, y0, y1, -.35, 0, UV_CONCRETE, MAT_ROOF, skip_top=True)
         elif (uv_side == UV_BRICK and mat_side == MAT_MASONRY) or (
                 uv_side in (UV_GREEN_MTL, UV_SAGE_MTL) and mat_side == MAT_WALLS and z1 - z0 > 0.5):
             corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -1000,9 +1002,7 @@ class MeshBuilder:
                         va, vb = va_b + p_g, vb_b + p_g
                         self.add_quad((va.x, va.y, z1 - 0.88), (vb.x, vb.y, z1 - 0.88),
                                       (vb.x, vb.y, z1 - 0.48), (va.x, va.y, z1 - 0.48), UV_DOOR_GLASS, MAT_GLASS)
-                    # Industrial steel jamb corner bumper guards & upper weatherseal hood flange!
-                    self._add_extruded_bar_range(v0 - t * 0.18, v0 + t * 0.02, z0 + 0.05, z0 + 1.15, n, 0.26, 0.04, UV_YELLOW, MAT_ROOF)
-                    self._add_extruded_bar_range(v1 - t * 0.02, v1 + t * 0.18, z0 + 0.05, z0 + 1.15, n, 0.26, 0.04, UV_YELLOW, MAT_ROOF)
+                    # Upper weatherseal hood. Round guards are built with the site fixtures.
                     self._add_extruded_bar_range(v0 - t * 0.12, v1 + t * 0.12, z1 - 0.04, z1 + 0.08, n, 0.28, 0.04, UV_GALV, MAT_ROOF)
 
     def add_sign_cabinet(self, p_left, p_right, z0: float, z1: float, face_uv, depth: float = 0.14,
@@ -1132,6 +1132,41 @@ def _add_sloped_tunnel(mb: MeshBuilder, p0: Vector, p1: Vector, width: float, z0
 # ---------------------------------------------------------------------------
 # Architectural Component Builders (measured 2024 Plan + survey Heights)
 # ---------------------------------------------------------------------------
+def passenger_entry(mb, cx, y, half, height, detail):
+    """North-facing closed sliding pair, fixed sidelights and overhead operator."""
+    tall = height > 5
+    system = "curtain_wall" if tall else "storefront"
+    def glazing(left, right, bottom, top, cols, rows):
+        mb.add_curtain_wall((cx + right, y), (cx + left, y), bottom, top, cols, rows,
+                            UV_CONC_CENT, detail=detail, system=system)
+
+    mb.add_box(cx - half, cx + half, y - .2, y + .14, -.35, 0, UV_CONCRETE, MAT_ROOF)
+    glazing(-half, half, 2.5, height, 6 if tall else 4, 3 if tall else 1)
+    for side in (-1, 1):
+        glazing(*sorted((side * half, side * 1.2)), 0, 2.5, 3 if tall else 1, 1)
+
+    def trim(a, b, depth, z0, z1, uv=UV_WHITE_ALU, mat=MAT_WALLS):
+        mb.add_box(cx + a, cx + b, y + depth, y + depth + .055, z0, z1, uv, mat)
+
+    for left in (-1.2, 0):
+        x = cx + left
+        mb.add_quad((x + 1.2, y + .09, .02), (x, y + .09, .02),
+                    (x, y + .09, 2.3), (x + 1.2, y + .09, 2.3),
+                    UV_CONC_CENT, MAT_GLASS, lock_normal=True)
+        for jamb in (left, left + 1.14):
+            trim(jamb, jamb + .06, .075, .015, 2.3)
+        trim(left + .06, left + 1.14, .075, .015, .16)
+        trim(left + .06, left + 1.14, .075, 2.22, 2.3)
+        if detail < 2:
+            trim(left + .06, left + 1.14, .05, .94, .995)
+            trim(left + .5, left + .7, .05, 1.37, 1.57, UV_YELLOW, MAT_ROOF)
+    trim(-2.45, 2.45, .115, 2.3, 2.51, UV_DARK_STEEL, MAT_ROOF)
+    trim(-1.23, 1.23, .09, 0, .015, UV_GALV, MAT_ROOF)
+    if detail == 0:
+        trim(-.135, .135, .17, 2.31, 2.41, UV_GALV, MAT_ROOF)
+        trim(-.095, .095, .225, 2.32, 2.38, UV_DARK_STEEL, MAT_ROOF)
+
+
 def build_2007_core(mb: MeshBuilder, detail: int = 0):
     """Original 2007 red-brick & Adirondack fieldstone core, cross-hipped shingle roof w/ ridge caps, valley flashing,
     north-slope moss, snow guards, 2 cupolas w/ sheet-metal chimney crickets & stepped flashing."""
@@ -1337,7 +1372,7 @@ def build_porte_cochere_and_atrium(mb: MeshBuilder, detail: int = 0):
         for py in (32.4, 43.8):
             mb.add_box(px - 0.62, px + 0.62, py - 0.62, py + 0.62, 0.0, 5.35, UV_STONE, MAT_MASONRY, skip_top=True, tile_m=2.4)
             if detail == 0:
-                mb.add_box(px - 0.72, px + 0.72, py - 0.72, py + 0.72, 0.0, 0.22, UV_CONCRETE, MAT_ROOF)
+                mb.add_box(px - 0.72, px + 0.72, py - 0.72, py + 0.72, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
                 mb.add_box(px - 0.70, px + 0.70, py - 0.70, py + 0.70, 5.15, 5.35, UV_CONCRETE, MAT_ROOF)
 
     # 3 Square Glass Pyramid Skylights on top of Porte-Cochere (survey 6.7m peak, bright UV_GLASS_SKY lit at dusk!)
@@ -1376,10 +1411,9 @@ def build_porte_cochere_and_atrium(mb: MeshBuilder, detail: int = 0):
 
     # 2016 Central 2-Story Curved-Roof Glazed Entrance Atrium Projection (lx in [-7.4, 7.4], ly in [24.6, 31.8])
     ax0, ax1, ay_s, ay_n = -7.4, 7.4, 24.6, 31.8
-    mb.add_curtain_wall((ax1, ay_n), (ax0, ay_n), 0.15, 9.6, 6, 4, UV_CONC_CENT, detail=detail, system="curtain_wall")
-    mb.add_curtain_wall((ax0, ay_n), (ax0, ay_s), 0.15, 9.6, 3, 4, UV_CONC_CENT, detail=detail, system="curtain_wall")
-    mb.add_curtain_wall((ax1, ay_s), (ax1, ay_n), 0.15, 9.6, 3, 4, UV_CONC_CENT, detail=detail, system="curtain_wall")
-    mb.add_box(ax0 - 0.2, ax1 + 0.2, ay_s, ay_n + 0.2, 0.0, 0.18, UV_CONCRETE, MAT_ROOF)
+    passenger_entry(mb, 0, ay_n, ax1, 9.6, detail)
+    mb.add_curtain_wall((ax0, ay_n), (ax0, ay_s), 0.0, 9.6, 3, 4, UV_CONC_CENT, detail=detail, system="curtain_wall")
+    mb.add_curtain_wall((ax1, ay_s), (ax1, ay_n), 0.0, 9.6, 3, 4, UV_CONC_CENT, detail=detail, system="curtain_wall")
 
     # Curved barrel-vaulted standing-seam white roof canopy over entry atrium + 3D standing-seam ribs & bowstring truss!
     n_seg = 24 if detail == 0 else (10 if detail == 1 else 4)
@@ -1475,7 +1509,7 @@ def build_curbside_canopy(mb: MeshBuilder, detail: int = 0):
                     # Upper soffit mounting flange collar at every Y-tree branch tip!
                     mb.add_cylinder(p0_b.lerp(p1_b, 0.94), p1_b, 0.15, 0.16, 12, UV_DARK_STEEL, MAT_ROOF)
             if detail == 0:
-                mb.add_cylinder((cx, cy, 0.0), (cx, cy, 0.24), 0.27, 0.24, c_segs, UV_CONCRETE, MAT_ROOF)
+                mb.add_cylinder((cx, cy, -.35), (cx, cy, 0.24), 0.27, 0.24, c_segs, UV_CONCRETE, MAT_ROOF)
                 mb.add_cylinder((cx, cy, 0.24), (cx, cy, 0.34), 0.24, 0.21, c_segs, UV_DARK_STEEL, MAT_ROOF)
                 mb.add_cylinder((cx, cy, 2.10), (cx, cy, 2.38), 0.21, 0.22, c_segs, UV_DARK_STEEL, MAT_ROOF)
         else:
@@ -1534,12 +1568,12 @@ def build_wing_2018(mb: MeshBuilder, is_west: bool, detail: int = 0):
     for bi in range(3):
         bx0 = x0 + 0.5 + bi * span_w
         bx1 = bx0 + span_w
-        mb.add_curtain_wall((bx1, y_n), (bx0, y_n), 0.15, 4.5, 4, 2, glass_l1[bi], detail=detail, system="storefront")
+        mb.add_curtain_wall((bx1, y_n), (bx0, y_n), 0.0, 4.5, 4, 2, glass_l1[bi], detail=detail, system="storefront")
     vx0, vx1 = vest_x - 3.0, vest_x + 3.0
     mb.add_box(vx0, vx1, y_n, y_n + 2.4, 4.2, 4.58, UV_WHITE_ALU, MAT_WALLS)
-    mb.add_curtain_wall((vx1, y_n + 2.4), (vx0, y_n + 2.4), 0.15, 4.2, 4, 2, UV_CONC_CENT, detail=detail, system="storefront")
-    mb.add_curtain_wall((vx0, y_n + 2.4), (vx0, y_n), 0.15, 4.2, 1, 2, UV_CONC_CENT, detail=detail, system="storefront")
-    mb.add_curtain_wall((vx1, y_n), (vx1, y_n + 2.4), 0.15, 4.2, 1, 2, UV_CONC_CENT, detail=detail, system="storefront")
+    passenger_entry(mb, vest_x, y_n + 2.4, 3.0, 4.2, detail)
+    mb.add_curtain_wall((vx0, y_n + 2.4), (vx0, y_n), 0.0, 4.2, 1, 2, UV_CONC_CENT, detail=detail, system="storefront")
+    mb.add_curtain_wall((vx1, y_n), (vx1, y_n + 2.4), 0.0, 4.2, 1, 2, UV_CONC_CENT, detail=detail, system="storefront")
 
     # North Facade Level 2 Curtain Wall (9" mullion, 2" reveal, 1" IGU, 6" interior tail): 3 bays x 4 panes = 12 panes!
     bay_w = (x1 - x0 - 2.2) / 3.0
@@ -1554,10 +1588,10 @@ def build_wing_2018(mb: MeshBuilder, is_west: bool, detail: int = 0):
     # Outer Side Wall North Corner Return Glazing (L2 curtain wall + L1 storefront)
     if is_west:
         mb.add_curtain_wall((x0, y_n - 0.3), (x0, y_n - 5.2), 5.55, 9.25, 3, 2, UV_OFFICE_SP, detail=detail, system="curtain_wall")
-        mb.add_curtain_wall((x0, y_n - 0.3), (x0, y_n - 5.2), 0.15, 4.5, 3, 2, UV_CONC_CENT, detail=detail, system="storefront")
+        mb.add_curtain_wall((x0, y_n - 0.3), (x0, y_n - 5.2), 0.0, 4.5, 3, 2, UV_CONC_CENT, detail=detail, system="storefront")
     else:
         mb.add_curtain_wall((x1, y_n - 5.2), (x1, y_n - 0.3), 5.55, 9.25, 3, 2, UV_OFFICE_SP, detail=detail, system="curtain_wall")
-        mb.add_curtain_wall((x1, y_n - 5.2), (x1, y_n - 0.3), 0.15, 4.5, 3, 2, UV_CONC_SEAT, detail=detail, system="storefront")
+        mb.add_curtain_wall((x1, y_n - 5.2), (x1, y_n - 0.3), 0.0, 4.5, 3, 2, UV_CONC_SEAT, detail=detail, system="storefront")
 
     # Upswept Curved Standing-Seam White Airfoil Wingtip Roof + 3D Standing Seams, Ridge/Eave Trim & Snow Guards!
     mb.set_part("Wing_2018_West_Roof" if is_west else "Wing_2018_East_Roof")
@@ -2469,7 +2503,7 @@ def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
         mb.add_box(gx - 1.15, gx + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
         if detail <= 1:
             mb.add_cylinder((gx, -65.5, 0.20), (gx, -65.5, z_floor), 0.38, 0.38, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(gx - 0.90, gx + 0.90, -66.40, -64.60, 0.0, 0.22, UV_CONCRETE, MAT_ROOF)
+            mb.add_box(gx - 0.90, gx + 0.90, -66.40, -64.60, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
 
     # Gate 3 (unbridged in 2024): clean full glazing behind GATE 3 sign (dark slab removed per project lead review!)
 
@@ -2482,16 +2516,16 @@ def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
         _add_oriented_box(mb, p0, p1, 2.7, z_floor, z_ceil, UV_WHITE_ALU, MAT_WALLS, UV_TPO, MAT_ROOF)
         if i > 0 and detail <= 1:
             mb.add_cylinder((p0.x, p0.y, 0.0), (p0.x, p0.y, z_floor), 0.35, 0.35, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(p0.x - 0.75, p0.x + 0.75, p0.y - 0.75, p0.y + 0.75, 0.0, 0.22, UV_CONCRETE, MAT_ROOF)
+            mb.add_box(p0.x - 0.75, p0.x + 0.75, p0.y - 0.75, p0.y + 0.75, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
         if (p1 - p0).length > 14.0 and detail <= 1:
             pm = p0.lerp(p1, 0.5)
             mb.add_cylinder((pm.x, pm.y, 0.0), (pm.x, pm.y, z_floor), 0.32, 0.32, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(pm.x - 0.70, pm.x + 0.70, pm.y - 0.70, pm.y + 0.70, 0.0, 0.22, UV_CONCRETE, MAT_ROOF)
+            mb.add_box(pm.x - 0.70, pm.x + 0.70, pm.y - 0.70, pm.y + 0.70, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
     # Gate 4 rotunda mating collar & grounded fixed pier at (50.4, -65.5)
     mb.add_box(50.4 - 1.15, 50.4 + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
     if detail <= 1:
         mb.add_cylinder((50.4, -65.5, 0.20), (50.4, -65.5, z_floor), 0.38, 0.38, r_segs, UV_DARK_STEEL, MAT_ROOF)
-        mb.add_box(50.4 - 0.90, 50.4 + 0.90, -66.40, -64.60, 0.0, 0.22, UV_CONCRETE, MAT_ROOF)
+        mb.add_box(50.4 - 0.90, 50.4 + 0.90, -66.40, -64.60, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
 
 
 def build_jet_bridge_moving(mb: MeshBuilder, rot_xy, cab_xy, detail: int = 0):
@@ -2806,12 +2840,35 @@ def build_monument_sign(mb: MeshBuilder, detail: int = 0):
             mb.add_box(ux - 0.14, ux + 0.14, my + 0.91, my + 0.96, 0.20, 0.39, UV_LIGHT_WARM, MAT_WALLS)
 
 
+def yellow_bollard(mb, x, y):
+    """Shared rings give continuous normals around the painted shaft and rolled top."""
+    segments = 24
+    rings = []
+    for z, radius in ((-.35, .10), (1.075, .10), (1.092, .095), (1.105, .082), (1.11, .065)):
+        rings.append([mb.bm.verts.new((x + radius * math.cos(math.tau * i / segments),
+                                       y + radius * math.sin(math.tau * i / segments), z))
+                      for i in range(segments)])
+
+    def paint(vertices, smooth):
+        face = mb.bm.faces.new(vertices)
+        face.material_index = MAT_ROOF
+        face.smooth = smooth
+        mb.locked_faces.add(face)
+        for loop in face.loops:
+            v = loop.vert.co
+            # Stay clear of the adjacent concrete and charcoal atlas regions.
+            loop[mb.uv_layer].uv = (.93 + .25 * (v.x - x), .35 + .08 * (v.z + v.y - y))
+
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(segments):
+            paint((lower[i-1], lower[i], upper[i], upper[i-1]), True)
+    paint(rings[-1], False)
+    paint(list(reversed(rings[0])), False)
+
+
 def build_site_fixtures(mb: MeshBuilder, detail: int = 0):
-    """Curbside sidewalk plinth, safety bollards, airside & service wall packs, globe lamps, flagpoles."""
+    """Safety bollards, airside & service wall packs, globe lamps, flagpoles."""
     mb.set_part("Site_Fixtures")
-    # 1. Raised Concrete Curbside Sidewalk Plinth wrapping North Landside Frontage
-    mb.add_box(-57.0, 62.0, 19.5, 32.5, 0.0, 0.18, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
-    mb.add_box(-13.5, 14.0, 32.5, 45.8, 0.0, 0.15, UV_CONCRETE, MAT_ROOF, UV_CONCRETE, MAT_ROOF)
 
     if detail >= 2:
         return
@@ -2827,8 +2884,7 @@ def build_site_fixtures(mb: MeshBuilder, detail: int = 0):
             (-42.0, 23.0), (44.6, 23.0),
         ]
         for bx, by in bollard_pts:
-            mb.add_cylinder((bx, by, 0.0), (bx, by, 1.05), 0.10, 0.10, 8, UV_YELLOW, MAT_ROOF)
-            mb.add_cylinder((bx, by, 1.05), (bx, by, 1.12), 0.10, 0.03, 8, UV_YELLOW, MAT_ROOF)
+            yellow_bollard(mb, bx, by)
 
         # 4. Exterior Wall-Pack Security Lights mounted over EVERY airside tug/personnel door & service door!
         wall_packs = [(tx, -63.05, 3.92, "S") for tx in TUG_DOOR_XS] + [

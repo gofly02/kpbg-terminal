@@ -1,36 +1,36 @@
 {
- "version": "0.2.4",
+ "version": "0.2.5",
  "files": {
   "gltf/kpbg_terminal_LOD0.bin": {
-   "bytes": 12293292,
-   "sha256": "b4f08779505c3237c5fc6484a622661e5e510f6b34c72b1abcce31898d50787e"
+   "bytes": 12507060,
+   "sha256": "6a838cd8048c82382c2f33b61d449a17ee5f97aed1728b72313cb7e89407e654"
   },
   "gltf/kpbg_terminal_LOD0.gltf": {
-   "bytes": 28291,
-   "sha256": "3083e4f1397326fdf738cb7363a26c9aeb90461e96917517018ba9c465f5a10a",
-   "triangles": 104160,
+   "bytes": 28312,
+   "sha256": "78742e27f42b6068aef9a2a33ba242a5e88ae85501351e5db4eb0476808ba988",
+   "triangles": 108608,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD1.bin": {
-   "bytes": 1574952,
-   "sha256": "78d0da849a8563a79f5498b2a267535bea603467c6ca50068b3c660f8a985874"
+   "bytes": 1669608,
+   "sha256": "30edb0295e4486eeda62e097eddd12022ad0ece26f3e678302eb66cafca1cdb4"
   },
   "gltf/kpbg_terminal_LOD1.gltf": {
-   "bytes": 28210,
-   "sha256": "e103b4b04de29fcb754fb3d8ca53d0cf50cd8688e97f2f42023b18b10358a9fb",
-   "triangles": 15044,
+   "bytes": 28252,
+   "sha256": "1a4b252cbfe0ce26f1bcecc832a46b6d3fb6f3a006b7e4623d4974c5d7c3b503",
+   "triangles": 15972,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD2.bin": {
-   "bytes": 247056,
-   "sha256": "c35532bc1b4a6015ee5ca9d56a69e7820bdb99eabb2734d9355bf2884e72185a"
+   "bytes": 282144,
+   "sha256": "dce9e6c6907c328a015f608ad35b718da3cf32e05da3bc11dc5b732dc75ae23d"
   },
   "gltf/kpbg_terminal_LOD2.gltf": {
-   "bytes": 23689,
-   "sha256": "19ca916540a1073b5be70f9f6b2b8bd7976e180670e50b134f10eb2bafe687fb",
-   "triangles": 2408,
+   "bytes": 23712,
+   "sha256": "dbea7fa1b6b45f4977754524337f3777627c771e4150b99cdde0bff5b06740bb",
+   "triangles": 2752,
    "materials": 5,
    "lights": 11
   },
