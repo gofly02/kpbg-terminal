@@ -8,6 +8,12 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.7 - 2026-12-21
+
+- Fitted glazed fixed links at Gates 1, 2 and 4 to the stock ASO_Jetway rotundas.
+  The native object supplies the pivot column. Interface dimensions and bay spacing
+  are ASSUMED for the simulator. Gate 3 remains unbridged.
+
 ## 0.2.6 - 2026-12-21
 
 - Removed raised concrete sills at personnel and roll-up doors and continued masonry

@@ -1,36 +1,36 @@
 {
- "version": "0.2.6",
+ "version": "0.2.7",
  "files": {
   "gltf/kpbg_terminal_LOD0.bin": {
-   "bytes": 12515604,
-   "sha256": "34560ee69f10bf0c078e1e4b844d4ebf7a0925848c09c63434983953cd548d09"
+   "bytes": 12564528,
+   "sha256": "7cb1f7183ce200fd4a5f9630eeed4b73e8ad29c28fabba317f549db7a35098fe"
   },
   "gltf/kpbg_terminal_LOD0.gltf": {
    "bytes": 28332,
-   "sha256": "d5407cacc6554f37254805be9aed92217b73a45bc0620196f5c0264f480f887a",
-   "triangles": 109170,
+   "sha256": "1f80c394cf19eed7686f76f34bbdb6601a558192f33b34470f60ea32b332b484",
+   "triangles": 109360,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD1.bin": {
-   "bytes": 1687260,
-   "sha256": "7007032646a1deffa9dc6dfefddb07aad009f3d6de09c821790ea616d79a07b3"
+   "bytes": 1727184,
+   "sha256": "65c764d81d524d57c7c2ebeda9720260548eff3201d2b226d81a32196673bed5"
   },
   "gltf/kpbg_terminal_LOD1.gltf": {
-   "bytes": 28266,
-   "sha256": "3fbb9f773a6c30900be3c2d252a9080cfd920956d52cc16ef11486cdf29816d3",
-   "triangles": 16258,
+   "bytes": 28281,
+   "sha256": "81f4b1f89bf93d10dce8bc9575ebd506be195361df31dfea2b2d7892a0d6fb25",
+   "triangles": 16576,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD2.bin": {
-   "bytes": 295200,
-   "sha256": "3ff12c608cc9001deaab7bc5e29fe3d1c528e8e8b475ff0607334b1489a56fc2"
+   "bytes": 292140,
+   "sha256": "7a955502f008b08642d7a6fbd47bfff6cb60fbee360195d856428fae842f4bef"
   },
   "gltf/kpbg_terminal_LOD2.gltf": {
    "bytes": 23726,
-   "sha256": "602d176f0ad7931228089894aac71b941d9cd258890872f49b6507996524251e",
-   "triangles": 2880,
+   "sha256": "518bf08cc5a8dd8dbf6b68676ef76e3a39c0fde8eb72f602a28b2c74b37f6113",
+   "triangles": 2850,
    "materials": 5,
    "lights": 11
   },
@@ -230,16 +230,16 @@
    "sha256": "6f528ed1347d305f7e1a8e95616975c3225c71b6411b45d8a34e60815a099cdf"
   },
   "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights.xml": {
-   "bytes": 2717,
-   "sha256": "3e4ac66b569aa22ce0b92b3d5043da3ae029e284105f4c197316184894a52a8c"
+   "bytes": 2654,
+   "sha256": "295b48a6359cedf427bb503aecdfa18d71e841fcc60901eb1719b8a61fa3eae1"
   },
   "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD00.bin": {
    "bytes": 48036,
    "sha256": "16045cbec7331e38094f872a3d09df58194a70c97d071f7fc150141d31f35439"
   },
   "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD00.gltf": {
-   "bytes": 44463,
-   "sha256": "fb53a96b3bef5e03b983016d36723a61df91241676a297230d8cc3abab07a112",
+   "bytes": 42448,
+   "sha256": "d7acc7d7c5c02541f667db5453cf1ffe99feb43e9f2c8218c2c6b907c987fe27",
    "triangles": 710,
    "materials": 5,
    "lights": 40
@@ -249,8 +249,8 @@
    "sha256": "3820554ac949efa5cb8aebe930346efb16745708dafd26fd2c81873a845dd681"
   },
   "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD01.gltf": {
-   "bytes": 44426,
-   "sha256": "bd84c1c170d5e2b9836b85dfacf0cadc07c699312dd58074abe95226bb2c9d11",
+   "bytes": 42411,
+   "sha256": "7a6d70003a0474f1f382cdc4974b28f7648721202c1bff6e9e18329c92428457",
    "triangles": 466,
    "materials": 5,
    "lights": 40
@@ -260,23 +260,23 @@
    "sha256": "eb12e8bcbfdef03362850212b3eed87914d8ad2db162eb3027623400b694e5b5"
   },
   "simobject/kpbg_terminal_lights/model/kpbg_terminal_lights_LOD02.gltf": {
-   "bytes": 44373,
-   "sha256": "de67c4bce209015559a308b6fbc66d8ddffb9aa131a4feb8aa0601d8edef4b61",
+   "bytes": 42358,
+   "sha256": "9f4d243a1f705515cde1e791404c49f6c4bea1dda1a90c24cfd5e2d82bcb4069",
    "triangles": 158,
    "materials": 5,
    "lights": 40
   },
   "simobject/kpbg_terminal_lights/model/model.cfg": {
-   "bytes": 106,
-   "sha256": "afbf767e32342bf8b7395c16c0f9c5662cef664a7378a6cce819cb71e5d97b26"
+   "bytes": 100,
+   "sha256": "bb7529068c7c86b47ac48d8bf0a040b4f2a9e2320692d7c517c879caa4ffd9e6"
   },
   "simobject/kpbg_terminal_lights/sim.cfg": {
-   "bytes": 152,
-   "sha256": "1e4e358dbf11fa910bafdcd136e801085814ca09f3ba1e8ad01f51b4df2f4d42"
+   "bytes": 140,
+   "sha256": "808d877dabe08e4aabfe248387027023a6821559488d4e8cad78b6578fa16d03"
   },
   "simobject/kpbg_terminal_lights/texture/texture.cfg": {
-   "bytes": 36,
-   "sha256": "14a7a927659792072fde498fda676a6c6b5bf74fa45ad429dc15c41249e376ac"
+   "bytes": 34,
+   "sha256": "29b832a656c9f8c0e2dfba9b644e91e1f39ac29b6c3ebcb0dcf077560101fe47"
   }
  }
 }

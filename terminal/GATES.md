@@ -1,5 +1,25 @@
 # KPBG Passenger Terminal — Native Simulator Jetway Attachment Data
 
+## Arrowhead KPBG integration, model 0.2.7
+
+Use these positions for the native ASO_Jetway objects with this fork. Coordinates below
+supersede the original survey targets further down. Headings are scenery object headings
+in degrees true. Placement assumes the terminal at 44.6690124, -73.4720557, heading 157.472.
+The airport XML supplies one GATE parking and one Jetway per row. Gate 3 remains clear.
+
+| Gate | Local pivot (m) | Latitude | Longitude | Heading |
+| --- | --- | --- | --- | --- |
+| 1 | (-42.7, -67.5) | 44.668304210098 | -73.472226591136 | 243.0 |
+| 2 | (-25.6, -67.5) | 44.668363063753 | -73.472027768512 | 231.0 |
+| 4 | (50.4, -70.0) | 44.668604314775 | -73.471130481361 | 212.0 |
+
+The fixed links descend from 5.08 m to a 4.64 m base. The stock bridge owns the
+rotunda and its column. Link dimensions and glazing are ASSUMED for simulator fit.
+Do not install the optional static bridges alongside the native ones.
+
+## Original survey and design notes
+
+
 Author: Repro  
 Date: 2026-12-14  
 

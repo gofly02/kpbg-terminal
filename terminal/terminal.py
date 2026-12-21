@@ -2488,42 +2488,57 @@ def build_concourse_people(mb: MeshBuilder, detail: int = 0):
 
 
 def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
-    """Fixed building gate portals, rotunda mating collars, grounded fixed steel piers & Gate 4 enclosed east walkway.
-    Per design note & plan: exact 16'-8" (5.08m) Level 2 Gate floor elevation; moving bridges excluded from terminal LODs."""
-    z_floor = 5.08
-    z_ceil = 7.88
-    def pier(x, y, radius):
-        # Carry the steel shaft through the pavement without a raised pedestal.
-        round_post(mb, x, y, ((-.35, radius), (z_floor, radius)),
-                   48 if detail == 0 else 16, UV_DARK_STEEL)
+    """Glazed fixed links. ASO_Jetway owns the pivot, its shaft and the travelling cab."""
+    # ASSUMED interface dimensions, checked against the stock MSFS 2024 bridge.
+    floor = 5.08
+    def link(x, start, pivot, bays):
+        # Inset the end face inside the round housing, clear of the rotating arm.
+        end = pivot + .86
+        step = (end - start) / bays
+        bottom = 4.64
+        def level(t):
+            return floor + (bottom - floor) * t
+        def skin(width, offset, height, uv, mat):
+            _add_sloped_tunnel(mb, Vector((x, start, 0)), Vector((x, end, 0)),
+                               width, floor + offset, bottom + offset, height, uv, mat)
+        if detail == 2:
+            skin(2.55, 0, 2.82, UV_JB_STEEL, MAT_WALLS)
+            return
+        skin(2.62, 0, .30, UV_JB_STEEL, MAT_WALLS)
+        skin(2.64, 2.56, .26, UV_WHITE_ALU, MAT_WALLS)
+        for k in range(bays):
+            y, z = start + k * step, level(k / bays)
+            next_z = level((k + 1) / bays)
+            for side in (-1, 1):
+                sx = x + side * 1.235
+                corners = [(sx, y, z+.28), (sx, y+step, next_z+.28),
+                           (sx, y+step, next_z+2.58), (sx, y, z+2.58)]
+                mb.add_quad(*(corners if side < 0 else corners[::-1]), UV_DOOR_GLASS, MAT_GLASS)
+                frame = x + side * 1.265
+                mb.add_box(frame-.055, frame+.055, y-.05, y+.05, z+.27, z+2.59,
+                           UV_WHITE_ALU, MAT_WALLS)
+                if detail == 0:
+                    low, high = (.29, 2.57) if k % 2 else (2.57, .29)
+                    mb.add_cylinder((frame, y, z+low), (frame, y+step, next_z+high),
+                                    .065, .065, 4, UV_WHITE_ALU, MAT_WALLS, cap_ends=False)
+        for y,z in ((start, floor), (end+.38, bottom+.38*(floor-bottom)/(start-end))):
+            mb.add_box(x-1.34, x+1.34, y-.095, y+.095, z-.03, z+2.85,
+                       UV_WHITE_ALU, MAT_WALLS, skip_bot=False)
+        mb.add_box(x-1.25, x+1.25, end-.03, end+.33, bottom+.02, bottom+2.8,
+                   UV_DARK_STEEL, MAT_ROOF, skip_bot=False)
 
-    # Gates 1 & 2: short fixed Level 2 portal stub dead-centered in plan Bays 55-54 (Gate 1) & 53-52 (Gate 2)!
-    for gname, gx in [("Gate1_Stub", GATE1_X), ("Gate2_Stub", GATE2_X)]:
-        mb.set_part(gname)
-        _add_oriented_box(mb, Vector((gx, -62.9, 0.0)), Vector((gx, -65.5, 0.0)), 2.7, z_floor, z_ceil, UV_WHITE_ALU, MAT_WALLS, UV_TPO, MAT_ROOF)
-        # Fixed dark-steel rotunda mating collar & Level 2 gate boarding door frame at south end of stub
-        mb.add_box(gx - 1.15, gx + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
-        if detail <= 1:
-            pier(gx, -65.5, .38)
+    for name, x in (("Gate1_Stub", GATE1_X), ("Gate2_Stub", GATE2_X)):
+        mb.set_part(name)
+        link(x, -63.02, -67.50, 2)
 
-    # Gate 3 (unbridged in 2024): clean full glazing behind GATE 3 sign (dark slab removed per project lead review!)
-
-    # Gate 4: fixed elevated enclosed east-side walkway exiting east concourse wall -> rotunda collar at (50.4, -65.5)
     mb.set_part("Gate4_Fixed_Walkway")
-    fixed_walkway = [(48.4, -39.5), (50.4, -39.5), (50.4, -65.5)]
-    for i in range(len(fixed_walkway) - 1):
-        p0 = Vector((fixed_walkway[i][0], fixed_walkway[i][1], 0.0))
-        p1 = Vector((fixed_walkway[i + 1][0], fixed_walkway[i + 1][1], 0.0))
-        _add_oriented_box(mb, p0, p1, 2.7, z_floor, z_ceil, UV_WHITE_ALU, MAT_WALLS, UV_TPO, MAT_ROOF)
-        if i > 0 and detail <= 1:
-            pier(p0.x, p0.y, .35)
-        if (p1 - p0).length > 14.0 and detail <= 1:
-            pm = p0.lerp(p1, 0.5)
-            pier(pm.x, pm.y, .32)
-    # Gate 4 rotunda mating collar & grounded fixed pier at (50.4, -65.5)
-    mb.add_box(50.4 - 1.15, 50.4 + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
+    mb.add_box(48.32, 51.70, -40.8, -38.2, floor, floor+2.82,
+               UV_JB_STEEL, MAT_WALLS, UV_TPO, MAT_ROOF, skip_bot=False)
+    link(50.4, -40.81, -70.0, 12)
     if detail <= 1:
-        pier(50.4, -65.5, .38)
+        for y, radius in ((-39.5, .35), (-54.3, .32)):
+            round_post(mb, 50.4, y, ((-.35, radius), (floor, radius)),
+                       48 if detail == 0 else 16, UV_DARK_STEEL)
 
 
 def build_jet_bridge_moving(mb: MeshBuilder, rot_xy, cab_xy, detail: int = 0):
