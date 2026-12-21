@@ -8,6 +8,12 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.3 - 2026-12-21
+
+- Aligned exterior block courses across walls and pilasters using the atlas's 16 by 8 inch
+  module (ASSUMED real-world dimensions). Matched fieldstone scale on entry walls and columns.
+  Removed the raised airside base strip and pilaster pads to carry masonry down to the apron.
+
 ## 0.2.2 - 2026-12-21
 
 - Resized eight exterior personnel doors to single leaves measuring 0.95 m by 2.13 m

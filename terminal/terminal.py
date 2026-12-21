@@ -520,6 +520,36 @@ class MeshBuilder:
                     lp[self.uv_layer].uv = (u0 + fu * (u1 - u0) + du_i, v0 + fv * (v1 - v0) + dv_i)
                 self.locked_faces.add(f)
 
+    def add_masonry_side(self, a, b, z0, z1, band):
+        """Align wall and column courses in metres across the terminal, including narrow returns."""
+        # texgen uses 80 x 40 pixels per 16 x 8 inch block. Start on a bed joint
+        # and repeat after 50 whole blocks, omitting the partial block at the atlas edge.
+        if band == UV_CMU:
+            pitch, repeat, base = 0.2032 / 40, 4000, 0.75 - 1000 / 4096
+        else:
+            # The irregular stone band spans the full height of the entry columns.
+            pitch, repeat, base = 5.35 / (4096 * (band[3] - band[2])), 4096, band[2]
+        axis = 0 if a[0] != b[0] else 1
+        start, end = a[axis], b[axis]
+        if start == end:
+            return
+        def point(t, z):
+            return (t, a[1], z) if axis == 0 else (a[0], t, z)
+
+        v0, v1 = base + z0 / (4096 * pitch), base + z1 / (4096 * pitch)
+        period = repeat * pitch
+        lo, hi = sorted((start, end))
+        for index in range(math.floor(lo / period), math.ceil(hi / period)):
+            origin = index * period
+            left, right = max(lo, origin), min(hi, origin + period)
+            if right - left < 1e-6:
+                continue
+            if start > end:
+                left, right = right, left
+            u0, u1 = (left - origin) / (4096 * pitch), (right - origin) / (4096 * pitch)
+            self.add_quad(point(left, z0), point(right, z0), point(right, z1), point(left, z1),
+                          (u0, u1, v0, v1), MAT_MASONRY)
+
     def add_box(self, x0, x1, y0, y1, z0, z1, uv_side, mat_side, uv_top=None, mat_top=None,
                 uv_bot=None, mat_bot=None, tile_m: float = 14.0, skip_bot: bool = True,
                 skip_top: bool = False):
@@ -529,12 +559,17 @@ class MeshBuilder:
             uv_bot, mat_bot = uv_side, mat_side
         wx = abs(x1 - x0)
         wy = abs(y1 - y0)
-        ux = min(1.0, max(0.08, wx / tile_m))
-        uy = min(1.0, max(0.08, wy / tile_m))
-        self.add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), uv_side, mat_side, ux, x0 * 0.13)
-        self.add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), uv_side, mat_side, ux, x1 * 0.17)
-        self.add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), uv_side, mat_side, uy, y0 * 0.19)
-        self.add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), uv_side, mat_side, uy, y1 * 0.23)
+        if mat_side == MAT_MASONRY and uv_side in (UV_CMU, UV_STONE) and z0 == 0.0:
+            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            for a, b in zip(corners, corners[1:] + corners[:1]):
+                self.add_masonry_side(a, b, z0, z1, uv_side)
+        else:
+            ux = min(1.0, max(0.08, wx / tile_m))
+            uy = min(1.0, max(0.08, wy / tile_m))
+            self.add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), uv_side, mat_side, ux, x0 * 0.13)
+            self.add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), uv_side, mat_side, ux, x1 * 0.17)
+            self.add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), uv_side, mat_side, uy, y0 * 0.19)
+            self.add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), uv_side, mat_side, uy, y1 * 0.23)
         if not skip_top:
             self.add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), uv_top, mat_top)
         if not skip_bot:
@@ -1676,20 +1711,11 @@ def build_south_concourse(mb: MeshBuilder, detail: int = 0):
 
     # 1. Level 1 Ground Base (z = 0..4.95m, matching plan exact 16'-8" / 5.08m Level 2 Gate floor elevation!)
     mb.set_part("Concourse_Base_CMU")
-    mb.add_box(x0, x1, y_s, y_n, 0.0, 4.95, UV_CMU, MAT_MASONRY, skip_top=True, tile_m=20.5)
-    if detail == 0:
-        # Stop the raised base at each personnel jamb so the sill is at apron level.
-        start = x0 - 0.25
-        for center in PERS_DOOR_XS:
-            mb.add_box(start, center - 0.55, y_s - 0.28, y_s + 0.05, 0.0, 0.24, UV_CONCRETE, MAT_ROOF)
-            start = center + 0.55
-        mb.add_box(start, x1 + 0.25, y_s - 0.28, y_s + 0.05, 0.0, 0.24, UV_CONCRETE, MAT_ROOF)
+    mb.add_box(x0, x1, y_s, y_n, 0.0, 4.95, UV_CMU, MAT_MASONRY, skip_top=True)
     # Level 1 exterior structural CMU pilasters directly beneath EVERY Grid GG pier (55..44), carrying load straight to z=0!
     if detail <= 1:
         for px in CONC_GRID_X:
-            mb.add_box(px - 0.42, px + 0.42, y_s - 0.24, y_s + 0.05, 0.0, 4.95, UV_CMU, MAT_MASONRY, skip_top=True, tile_m=6.0)
-            if detail == 0:
-                mb.add_box(px - 0.48, px + 0.48, y_s - 0.30, y_s + 0.05, 0.0, 0.26, UV_CONCRETE, MAT_ROOF)
+            mb.add_box(px - 0.42, px + 0.42, y_s - 0.24, y_s + 0.05, 0.0, 4.95, UV_CMU, MAT_MASONRY, skip_top=True)
 
     # 6 Ground-Level Baggage/Tug Overhead Roll-Up Doors + 4 Personnel Doors (ALL strictly centered inside 28'-0" structural bays!)
     for tx in TUG_DOOR_XS:
