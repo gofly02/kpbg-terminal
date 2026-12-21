@@ -420,9 +420,23 @@ class MeshBuilder:
             loop[self.uv_layer].uv = uv
         return f
 
-    def add_shingle_poly(self, pts, eave_dir, uv_rect, mat_idx: int,
-                         tile_u_m: float = 4.48, tile_v_m: float = 8.96, detail: int = 0):
-        """Planar eave-to-ridge shingle tiling via Sutherland-Hodgman 2D polygon clipping!
+    def add_cladding(self, pts, band, material=MAT_WALLS):
+        """Use one metric grid per finish, even on gables and short pieces above windows."""
+        direction = Vector(pts[1]) - Vector(pts[0])
+        along = (direction.x, direction.y)
+        # Brick and sage siding use identical UV bounds on separate atlases.
+        if material == MAT_MASONRY:
+            # 42 bricks across, 30 courses high. Leave one row at either edge of the atlas.
+            rect = (0, 4032 / 4096, 0.25 + 32 / 4096, 0.5 - 32 / 4096)
+            self.add_tiled_poly(pts, along, rect, MAT_MASONRY, 42 * 0.2032, 10 * 0.2032, aligned=True)
+        elif band == UV_WHITE_ALU:
+            self.add_tiled_poly(pts, along, band, MAT_WALLS, 6.0, 3.0, aligned=True)
+        else:
+            self.add_tiled_poly(pts, along, band, MAT_WALLS, 16.0, 4.0, aligned=True)
+
+    def add_tiled_poly(self, pts, eave_dir, uv_rect, mat_idx: int,
+                         tile_u_m: float = 4.48, tile_v_m: float = 8.96, detail: int = 0, aligned=False):
+        """Clip a planar surface into atlas tiles using Sutherland-Hodgman clipping.
         Guarantees every roof plane (hip, trapezoid, gable, valley) has courses running 100% horizontally
         along its eave at the exact same 5.5" (0.140m) real exposure (64 courses / 8.96m), zero skew/stretch!"""
         vs = [Vector(p) for p in pts]
@@ -438,7 +452,7 @@ class MeshBuilder:
             v_ax = -v_ax
             u_ax = -u_ax
 
-        origin = min(vs, key=lambda p: p.z)
+        origin = nrm * vs[0].dot(nrm) if aligned else min(vs, key=lambda p: p.z)
         poly2d = [((p - origin).dot(u_ax), (p - origin).dot(v_ax)) for p in vs]
 
         def clip_halfplane(poly, axis, val, keep_ge):
@@ -548,11 +562,14 @@ class MeshBuilder:
                 left, right = right, left
             u0, u1 = (left - origin) / (4096 * pitch), (right - origin) / (4096 * pitch)
             self.add_quad(point(left, z0), point(right, z0), point(right, z1), point(left, z1),
-                          (u0, u1, v0, v1), MAT_MASONRY)
+                          (u0, u1, v0, v1), MAT_MASONRY, lock_normal=True)
 
     def add_box(self, x0, x1, y0, y1, z0, z1, uv_side, mat_side, uv_top=None, mat_top=None,
                 uv_bot=None, mat_bot=None, tile_m: float = 14.0, skip_bot: bool = True,
                 skip_top: bool = False):
+        x0, x1 = sorted((x0, x1))
+        y0, y1 = sorted((y0, y1))
+        z0, z1 = sorted((z0, z1))
         if uv_top is None:
             uv_top, mat_top = uv_side, mat_side
         if uv_bot is None:
@@ -563,17 +580,27 @@ class MeshBuilder:
             corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
             for a, b in zip(corners, corners[1:] + corners[:1]):
                 self.add_masonry_side(a, b, z0, z1, uv_side)
+        elif (uv_side == UV_BRICK and mat_side == MAT_MASONRY) or (
+                uv_side in (UV_GREEN_MTL, UV_SAGE_MTL) and mat_side == MAT_WALLS and z1 - z0 > 0.5):
+            corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+            for a, b in zip(corners, corners[1:] + corners[:1]):
+                self.add_cladding([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], uv_side, mat_side)
         else:
             ux = min(1.0, max(0.08, wx / tile_m))
             uy = min(1.0, max(0.08, wy / tile_m))
-            self.add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), uv_side, mat_side, ux, x0 * 0.13)
-            self.add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), uv_side, mat_side, ux, x1 * 0.17)
-            self.add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), uv_side, mat_side, uy, y0 * 0.19)
-            self.add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), uv_side, mat_side, uy, y1 * 0.23)
-        if not skip_top:
-            self.add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), uv_top, mat_top)
+            self.add_quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), uv_side, mat_side, ux, x0 * 0.13, lock_normal=True)
+            self.add_quad((x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), uv_side, mat_side, ux, x1 * 0.17, lock_normal=True)
+            self.add_quad((x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), uv_side, mat_side, uy, y0 * 0.19, lock_normal=True)
+            self.add_quad((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), uv_side, mat_side, uy, y1 * 0.23, lock_normal=True)
+        if not skip_top and uv_top == UV_CONCRETE and max(wx, wy) > 5:
+            # Five by seven full paving slabs per repeat, with a 1.5 m joint grid.
+            rect = (0.5, 0.5 + 1280 / 4096, 0.5 - 1792 / 4096, 0.5 - 0.0005)
+            self.add_tiled_poly([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+                                (1, 0), rect, MAT_ROOF, 7.5, 10.5, aligned=True)
+        elif not skip_top:
+            self.add_quad((x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), uv_top, mat_top, lock_normal=True)
         if not skip_bot:
-            self.add_quad((x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0), uv_bot, mat_bot)
+            self.add_quad((x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0), uv_bot, mat_bot, lock_normal=True)
 
     def add_parapet_roof(self, x0, x1, y0, y1, z_deck, ph=0.55, pw=0.42,
                          uv_outer=UV_WHITE_ALU, mat_outer=MAT_WALLS, uv_roof=UV_TPO,
@@ -889,12 +916,12 @@ class MeshBuilder:
         p1b = (b.x + b_off.x, b.y + b_off.y, z0)
         p2b = (b.x + b_off.x, b.y + b_off.y, z1)
         p3b = (a.x + b_off.x, a.y + b_off.y, z1)
-        self.add_quad(p0f, p1f, p2f, p3f, uv, mat_idx)  # exterior face (+n)
-        self.add_quad(p1b, p0b, p3b, p2b, uv, mat_idx)  # interior face (-n)
-        self.add_quad(p0b, p0f, p3f, p3b, uv, mat_idx)  # left reveal/tail side
-        self.add_quad(p1f, p1b, p2b, p2f, uv, mat_idx)  # right reveal/tail side
-        self.add_quad(p3f, p2f, p2b, p3b, uv, mat_idx)  # top face
-        self.add_quad(p0b, p1b, p1f, p0f, uv, mat_idx)  # bottom face
+        self.add_quad(p0f, p1f, p2f, p3f, uv, mat_idx, lock_normal=True)  # exterior face (+n)
+        self.add_quad(p1b, p0b, p3b, p2b, uv, mat_idx, lock_normal=True)  # interior face (-n)
+        self.add_quad(p0b, p0f, p3f, p3b, uv, mat_idx, lock_normal=True)  # left reveal/tail side
+        self.add_quad(p1f, p1b, p2b, p2f, uv, mat_idx, lock_normal=True)  # right reveal/tail side
+        self.add_quad(p3f, p2f, p2b, p3b, uv, mat_idx, lock_normal=True)  # top face
+        self.add_quad(p0b, p1b, p1f, p0f, uv, mat_idx, lock_normal=True)  # bottom face
 
     def _add_extruded_bar(self, a: Vector, b: Vector, z0: float, z1: float, n: Vector, depth: float, uv, mat_idx):
         self._add_extruded_bar_range(a, b, z0, z1, n, depth * 0.35, -depth * 0.65, uv, mat_idx)
@@ -920,7 +947,7 @@ class MeshBuilder:
         self.add_quad(
             (v0.x + proud.x, v0.y + proud.y, z0), (v1.x + proud.x, v1.y + proud.y, z0),
             (v1.x + proud.x, v1.y + proud.y, z1), (v0.x + proud.x, v0.y + proud.y, z1),
-            door_uv, mat_door,
+            door_uv, mat_door, lock_normal=True,
         )
         if detail <= 1:
             fw = 0.075 if vision_lite else 0.20
@@ -1165,25 +1192,25 @@ def build_2007_core(mb: MeshBuilder, detail: int = 0):
     rx0, rx1, ry = -17.8, 17.8, 12.3
     ze, zr = 7.42, 15.0
     mb.set_part("2007_Shingle_NorthHip")
-    mb.add_shingle_poly([(x1, y1, ze), (x0, y1, ze), (rx0, ry, zr), (rx1, ry, zr)], (-1, 0), UV_SHINGLE_N, MAT_ROOF, detail=detail)
+    mb.add_tiled_poly([(x1, y1, ze), (x0, y1, ze), (rx0, ry, zr), (rx1, ry, zr)], (-1, 0), UV_SHINGLE_N, MAT_ROOF, detail=detail)
     mb.set_part("2007_Shingle_SouthHip")
-    mb.add_shingle_poly([(x0, y0, ze), (x1, y0, ze), (rx1, ry, zr), (rx0, ry, zr)], (1, 0), UV_SHINGLE_S, MAT_ROOF, detail=detail)
+    mb.add_tiled_poly([(x0, y0, ze), (x1, y0, ze), (rx1, ry, zr), (rx0, ry, zr)], (1, 0), UV_SHINGLE_S, MAT_ROOF, detail=detail)
     mb.set_part("2007_Shingle_WestHip")
-    mb.add_shingle_poly([(x0, y1, ze), (x0, y0, ze), (rx0, ry, zr)], (0, -1), UV_SHINGLE_N, MAT_ROOF, detail=detail)
+    mb.add_tiled_poly([(x0, y1, ze), (x0, y0, ze), (rx0, ry, zr)], (0, -1), UV_SHINGLE_N, MAT_ROOF, detail=detail)
     mb.set_part("2007_Shingle_EastHip")
-    mb.add_shingle_poly([(x1, y0, ze), (x1, y1, ze), (rx1, ry, zr)], (0, 1), UV_SHINGLE_S, MAT_ROOF, detail=detail)
+    mb.add_tiled_poly([(x1, y0, ze), (x1, y1, ze), (rx1, ry, zr)], (0, 1), UV_SHINGLE_S, MAT_ROOF, detail=detail)
 
     # North Entrance Red-Brick Gable Wing (lx in [-12.2, 12.2], ly in [12.3, 25.6], ridge 14.9m!)
     mb.set_part("2007_North_Gable")
     gx0, gx1, gy_n, gy_s = -12.2, 12.2, 25.6, 12.3
     z_g_peak = 14.9
     mb.add_box(gx0, gx1, 24.4, gy_n, 4.2, 7.15, UV_BRICK, MAT_MASONRY, skip_top=True)
-    mb.add_tri((gx1, gy_n, ze), (gx0, gy_n, ze), (0.0, gy_n, z_g_peak), UV_BRICK, MAT_MASONRY)
+    mb.add_cladding([(gx1, gy_n, ze), (gx0, gy_n, ze), (0.0, gy_n, z_g_peak)], UV_BRICK, MAT_MASONRY)
     mb.set_part("2007_North_Gable_WSlope")
-    mb.add_shingle_poly([(gx0 - 0.7, gy_s, ze), (gx0 - 0.7, gy_n + 0.7, ze), (0.0, gy_n + 0.7, z_g_peak + 0.25), (0.0, gy_s, z_g_peak + 0.25)],
+    mb.add_tiled_poly([(gx0 - 0.7, gy_s, ze), (gx0 - 0.7, gy_n + 0.7, ze), (0.0, gy_n + 0.7, z_g_peak + 0.25), (0.0, gy_s, z_g_peak + 0.25)],
                         (0, 1), UV_SHINGLE_N, MAT_ROOF, detail=detail)
     mb.set_part("2007_North_Gable_ESlope")
-    mb.add_shingle_poly([(gx1 + 0.7, gy_n + 0.7, ze), (gx1 + 0.7, gy_s, ze), (0.0, gy_s, z_g_peak + 0.25), (0.0, gy_n + 0.7, z_g_peak + 0.25)],
+    mb.add_tiled_poly([(gx1 + 0.7, gy_n + 0.7, ze), (gx1 + 0.7, gy_s, ze), (0.0, gy_s, z_g_peak + 0.25), (0.0, gy_n + 0.7, z_g_peak + 0.25)],
                         (0, -1), UV_SHINGLE_S, MAT_ROOF, detail=detail)
     if detail <= 1:
         mb.add_cylinder((gx0 - 0.7, gy_n + 0.72, ze), (0.0, gy_n + 0.72, z_g_peak + 0.25), 0.22, 0.22, 6, UV_WHITE_ALU, MAT_WALLS)
@@ -1212,12 +1239,12 @@ def build_2007_core(mb: MeshBuilder, detail: int = 0):
     sx0, sx1, sy_s = -11.2, 11.2, -23.9
     mb.add_box(sx0, sx1, sy_s, -3.0, 0.0, 4.2, UV_CMU, MAT_MASONRY, skip_top=True)
     mb.add_box(sx0, sx1, sy_s, -3.0, 4.2, 7.4, UV_BRICK, MAT_MASONRY, skip_top=True)
-    mb.add_tri((sx0, sy_s, ze), (sx1, sy_s, ze), (0.0, sy_s, 14.85), UV_BRICK, MAT_MASONRY)
+    mb.add_cladding([(sx0, sy_s, ze), (sx1, sy_s, ze), (0.0, sy_s, 14.85)], UV_BRICK, MAT_MASONRY)
     mb.set_part("2007_South_Gable_WSlope")
-    mb.add_shingle_poly([(sx0 - 0.6, sy_s - 0.5, ze), (sx0 - 0.6, 12.3, ze), (0.0, 12.3, 14.85), (0.0, sy_s - 0.5, 14.85)],
+    mb.add_tiled_poly([(sx0 - 0.6, sy_s - 0.5, ze), (sx0 - 0.6, 12.3, ze), (0.0, 12.3, 14.85), (0.0, sy_s - 0.5, 14.85)],
                         (0, 1), UV_SHINGLE_S, MAT_ROOF, detail=detail)
     mb.set_part("2007_South_Gable_ESlope")
-    mb.add_shingle_poly([(sx1 + 0.6, 12.3, ze), (sx1 + 0.6, sy_s - 0.5, ze), (0.0, sy_s - 0.5, 14.85), (0.0, 12.3, 14.85)],
+    mb.add_tiled_poly([(sx1 + 0.6, 12.3, ze), (sx1 + 0.6, sy_s - 0.5, ze), (0.0, sy_s - 0.5, 14.85), (0.0, 12.3, 14.85)],
                         (0, -1), UV_SHINGLE_S, MAT_ROOF, detail=detail)
 
     # 3D Ridge Caps, Hip Caps, Metal Valley Flashings & Tubular Snow Guards on 2007 Shingle Roof!
@@ -1411,7 +1438,7 @@ def build_curbside_canopy(mb: MeshBuilder, detail: int = 0):
                 a1 = -0.5 * math.pi + math.pi * ((i + 1) / n_nose)
                 ya, za = y_front + r_nose * math.cos(a0), zc + r_nose * math.sin(a0)
                 yb, zb = y_front + r_nose * math.cos(a1), zc + r_nose * math.sin(a1)
-                mb.add_quad((x1, ya, za), (x0, ya, za), (x0, yb, zb), (x1, yb, zb), UV_WHITE_ALU, MAT_WALLS)
+                mb.add_quad((x1, ya, za), (x0, ya, za), (x0, yb, zb), (x1, yb, zb), UV_WHITE_ALU, MAT_WALLS, lock_normal=True)
 
     # Flared/rounded outer corner canopy returns wrapping cleanly around West (-54.5) & East (+60.2) ends!
     for end_x, sign in [(-52.5, -1.0), (58.2, 1.0)]:
@@ -1552,18 +1579,19 @@ def build_wing_2018(mb: MeshBuilder, is_west: bool, detail: int = 0):
             p00, p10, p11, p01 = (xb_s, y_rf0, zb), (xa_s, y_rf0, za), (xa_n, y_rf1, za), (xb_n, y_rf1, zb)
         else:
             p00, p10, p11, p01 = (xa_s, y_rf0, za), (xb_s, y_rf0, zb), (xb_n, y_rf1, zb), (xa_n, y_rf1, za)
-        # Top curved standing-seam metal roof
+        # Preserve outward winding on each segment, including the shaded underside.
         mb.add_quad((p00[0], p00[1], p00[2] + thick), (p10[0], p10[1], p10[2] + thick),
-                    (p11[0], p11[1], p11[2] + thick), (p01[0], p01[1], p01[2] + thick), UV_STANDSEAM, MAT_ROOF)
-        # Front North & Back South airfoil fascias + soffit
-        mb.add_quad(p11, p01, (p01[0], p01[1], p01[2] + thick), (p11[0], p11[1], p11[2] + thick), UV_WHITE_ALU, MAT_WALLS)
-        mb.add_quad(p00, p10, (p10[0], p10[1], p10[2] + thick), (p00[0], p00[1], p00[2] + thick), UV_WHITE_ALU, MAT_WALLS)
-        mb.add_quad(p10, p00, p01, p11, UV_WHITE_ALU, MAT_WALLS)
-        # Fill North & South upper spandrel smoothly between z=9.25m window head and upswept airfoil roof (matches
+                    (p11[0], p11[1], p11[2] + thick), (p01[0], p01[1], p01[2] + thick),
+                    UV_STANDSEAM, MAT_ROOF, lock_normal=True)
+        for a, b in ((p11, p01), (p00, p10)):
+            mb.add_cladding([a, b, (b[0], b[1], b[2] + thick), (a[0], a[1], a[2] + thick)], UV_WHITE_ALU)
+        mb.add_quad(p10, p00, p01, p11, UV_WHITE_ALU, MAT_WALLS, lock_normal=True)
         if t0 > 0.05:
-            mb.add_quad((p00[0], y_s, 9.35), (p10[0], y_s, 9.35), (p10[0], y_s, p10[2]), (p00[0], y_s, p00[2]), UV_SAGE_MTL, MAT_WALLS)
-            mb.add_quad((p11[0], y_n - 0.05, 9.25), (p01[0], y_n - 0.05, 9.25),
-                        (p01[0], y_n - 0.05, p01[2] + 0.05), (p11[0], y_n - 0.05, p11[2] + 0.05), UV_WHITE_ALU, MAT_WALLS)
+            mb.add_cladding([(p00[0], y_s, 9.4), (p10[0], y_s, 9.4),
+                             (p10[0], y_s, p10[2]), (p00[0], y_s, p00[2])], UV_SAGE_MTL)
+            mb.add_cladding([(p11[0], y_n - 0.05, 9.25), (p01[0], y_n - 0.05, 9.25),
+                             (p01[0], y_n - 0.05, p01[2] + 0.05),
+                             (p11[0], y_n - 0.05, p11[2] + 0.05)], UV_WHITE_ALU)
         # 3D raised standing-seam ribs running N-S + eave drip trim + tubular snow guards (LOD0)!
         if detail == 0:
             # 2 ribs per curved segment (~1.1-1.3m real architectural pitch!)
@@ -1581,11 +1609,14 @@ def build_wing_2018(mb: MeshBuilder, is_west: bool, detail: int = 0):
 
     # Outer wingtip end-cap + galvanized ridge/rake coping + outer sage infill
     x_tip = x_out + sign * 0.8
-    mb.add_quad((x_tip, y_rf0, z_tip), (x_tip, y_rf1, z_tip),
-                (x_tip, y_rf1, z_tip + thick), (x_tip, y_rf0, z_tip + thick), UV_WHITE_ALU, MAT_WALLS)
+    a, b = (y_rf1, y_rf0) if is_west else (y_rf0, y_rf1)
+    mb.add_cladding([(x_tip, a, z_tip), (x_tip, b, z_tip),
+                     (x_tip, b, z_tip + thick), (x_tip, a, z_tip + thick)], UV_WHITE_ALU)
     if detail <= 1:
         mb.add_box(x_tip - 0.14, x_tip + 0.14, y_rf0 - 0.06, y_rf1 + 0.06, z_tip + thick, z_tip + thick + 0.11, UV_GALV, MAT_ROOF)
-    mb.add_quad((x_out, y_s, 9.35), (x_out, y_n - 0.3, 9.35), (x_out, y_n - 0.3, z_tip), (x_out, y_s, z_tip), UV_SAGE_MTL, MAT_WALLS)
+    a, b = (y_n - 0.3, y_s) if is_west else (y_s, y_n - 0.3)
+    mb.add_cladding([(x_out, a, 9.4), (x_out, b, 9.4),
+                     (x_out, b, z_tip), (x_out, a, z_tip)], UV_SAGE_MTL)
 
 
 def build_lower_wings_and_connector(mb: MeshBuilder, detail: int = 0):

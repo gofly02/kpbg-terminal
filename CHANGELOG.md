@@ -8,6 +8,12 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.4 - 2026-12-21
+
+- Preserved outward normals on the terminal walls, columns and curved wing fascias.
+  Removed artificial vertical stripes from the block and brick textures. Aligned the brick,
+  metal siding, canopy fascia and sidewalk mapping (ASSUMED module spacing).
+
 ## 0.2.3 - 2026-12-21
 
 - Aligned exterior block courses across walls and pilasters using the atlas's 16 by 8 inch

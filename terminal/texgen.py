@@ -262,15 +262,10 @@ def build_masonry_atlas(out_dir: str):
                 bh_v = rng.uniform(0.72, 0.90)
                 brick_h[r0:r1, c0:c1] = bh_v
                 brick_ao[r0:r1, c0:c1] = 0.96
-    # Wire-cut clay texture + fine sand mortar roughness + vertical expansion control joint sealant every 1024px!
+    # Wire-cut clay texture + fine sand mortar roughness.
     grain = fbm_2d(BH, W, scales=(4, 16, 64, 192), weights=(0.30, 0.30, 0.25, 0.15), seed=202)
     brick_rgb = np.clip(brick_rgb * (0.86 + 0.26 * grain[..., None]), 0.0, 1.0)
     brick_h = np.clip(brick_h + 0.10 * (grain - 0.5), 0.0, 1.0)
-    # Control joint caulk line every 1024px
-    for cj in range(512, W, 1024):
-        brick_rgb[:, cj : cj + 5] = [0.22, 0.21, 0.20]
-        brick_h[:, cj : cj + 5] = 0.12
-        brick_ao[:, cj : cj + 5] = 0.48
     brick_r = np.clip(0.79 + 0.15 * (1.0 - grain), 0.64, 0.97)
     brick_rgb, brick_r, brick_ao = apply_wall_weathering(brick_rgb, brick_r, brick_ao, seed=203, bottom_dirt=0.12, top_streak=0.15)
     albedo[sl] = brick_rgb
@@ -300,11 +295,6 @@ def build_masonry_atlas(out_dir: str):
     agg = fbm_2d(BH, W, scales=(2, 5), weights=(0.55, 0.45), seed=309)
     cmu_rgb = np.clip(cmu_rgb * (0.84 + 0.30 * grain[..., None]) * (0.94 + 0.12 * agg[..., None]), 0.0, 1.0)
     cmu_h = np.clip(cmu_h + 0.18 * (grain - 0.5) + 0.12 * (agg - 0.5), 0.0, 1.0)
-    # Recessed elastomeric vertical control joint sealant lines (every 1024px ~6m o.c.)
-    for cj in range(512, W, 1024):
-        cmu_rgb[:, cj : cj + 5] = [0.06, 0.062, 0.065]
-        cmu_h[:, cj : cj + 5] = 0.10
-        cmu_ao[:, cj : cj + 5] = 0.42
     cmu_r = np.clip(0.84 + 0.11 * (1.0 - grain), 0.70, 0.98)
     cmu_rgb, cmu_r, cmu_ao = apply_wall_weathering(cmu_rgb, cmu_r, cmu_ao, seed=303, bottom_dirt=0.18, top_streak=0.12)
     albedo[sl] = cmu_rgb
