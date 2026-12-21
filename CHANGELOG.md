@@ -8,6 +8,12 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.9 - 2026-12-21
+
+- Curved the boarding bridge hood around the A320neo V2 fuselage after a
+  Gate 1 fit check in MSFS 2024 1.9.37.0. Profile dimensions ASSUMED.
+  The sill target, actuator travel and stowed transforms are unchanged.
+
 ## 0.2.8 - 2026-12-21
 
 - Windowless corrugated fixed links, recessed ends and matching native IK jetway.

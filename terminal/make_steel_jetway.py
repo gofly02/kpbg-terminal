@@ -107,9 +107,26 @@ def build(lod):
     for y in (-.24,2.55):
         drum(cab,1,0,y,0,1.72,.12)
     box(cab,1,0,1.12,-1.94,2.52,2.62,1.82)
-    box(cab,3,0,1.14,-2.97,2.48,2.53,.27)
-    for i in range(5 if lod == 0 else 1):
-        box(cab,3,0,1.21,-3.1-.09*i,2.6,2.51,.062)
+    # ASSUMED A320 crown profile. Keep the IK target at the sill. The upper
+    # lip reaches farther than the lower bumper as the fuselage curves away.
+    profile = [(-.09,3.55),(.55,3.58),(1.1,3.76),(1.55,4.05),
+               (1.88,4.39),(2.08,4.73),(2.19,4.67),(2.44,3.04)]
+    def strip(y, depth):
+        return np.array([[x,y,z] for x in (-1.26,1.26) for z in (-depth,-2.82)])
+    rings = [strip(*pair) for pair in profile]
+    for bottom, top in zip(rings,rings[1:]):
+        for a,b in [(0,2),(2,3),(3,1),(1,0)]:
+            groups[cab][3].append([bottom[a],top[a],top[b],bottom[b]])
+    groups[cab][3].extend([rings[0][[0,2,3,1]],rings[-1][[0,1,3,2]]])
+    if lod == 0:
+        for i in range(5):
+            for (y,d),(yy,dd) in zip(profile,profile[1:]):
+                def pleat(h, reach):
+                    z = -2.85 - (reach-2.90)*(i+1)/5
+                    return np.array([[x,h,t] for x in (-1.30,1.30) for t in (z-.026,z+.026)])
+                bottom,top = pleat(y,d),pleat(yy,dd)
+                for a,b in [(0,2),(2,3),(3,1),(1,0)]:
+                    groups[cab][3].append([bottom[a],top[a],top[b],bottom[b]])
     box(cab,2,0,-.06,-3.2,2.53,.13,.64)
     if lod < 2:
         for side in (-1,1):
