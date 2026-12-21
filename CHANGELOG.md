@@ -8,6 +8,13 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.2 - 2026-12-21
+
+- Resized eight exterior personnel doors to single leaves measuring 0.95 m by 2.13 m
+  (ASSUMED dimensions). Adjusted the frames, thresholds, glazing and pulls to fit.
+  Cleared the airside base trim and shifted one east service door 0.55 m north (ASSUMED)
+  to clear the adjacent roll-up frame and bollard. Retained the other door centers.
+
 ## 0.2.1 - 2026-12-14
 
 - Night lighting: the concourse is brightly and evenly lit at night (it read as closed in 0.2.0); the

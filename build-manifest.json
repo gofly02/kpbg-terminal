@@ -1,20 +1,20 @@
 {
- "version": "0.2.1",
+ "version": "0.2.2",
  "files": {
   "gltf/kpbg_terminal_LOD0.bin": {
-   "bytes": 12182196,
-   "sha256": "1f70950e8cff3af2955ad7902ba5af41a734361846960db59e8716705a30d382"
+   "bytes": 12186516,
+   "sha256": "a4c8d0fefaceb5dada0430efd049b72d13e9296eeb79a843f2b7f7d6e002d4e6"
   },
   "gltf/kpbg_terminal_LOD0.gltf": {
    "bytes": 28290,
-   "sha256": "fca4da1d45c14c1a539018df10019913caa6b502c2a2317ad54aab57ad40c2ea",
-   "triangles": 103052,
+   "sha256": "a133d21930af3e4fa73f3e1db745f4746662ac546f18855e1e846b97aedff1b1",
+   "triangles": 103092,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD1.bin": {
    "bytes": 1448448,
-   "sha256": "98d26c94e8d41f3c0043efa9bad97b593b44b1cc618433a042691001aac7392a"
+   "sha256": "7311f1f9f92680fbb3831b34c6037f82a844ca3e00840ee1864c3e5c2d71dfbd"
   },
   "gltf/kpbg_terminal_LOD1.gltf": {
    "bytes": 28209,
@@ -25,7 +25,7 @@
   },
   "gltf/kpbg_terminal_LOD2.bin": {
    "bytes": 144960,
-   "sha256": "af7e8a2b4ecb8a0a869c86863bd9f122b1496e9ba0fc6180f764838c9a6b5ce2"
+   "sha256": "55251f67757dc757e44a8283815a98ca657d8b1b424c5fc41726402e850ed080"
   },
   "gltf/kpbg_terminal_LOD2.gltf": {
    "bytes": 23673,

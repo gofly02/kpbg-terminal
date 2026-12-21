@@ -864,6 +864,13 @@ class MeshBuilder:
     def _add_extruded_bar(self, a: Vector, b: Vector, z0: float, z1: float, n: Vector, depth: float, uv, mat_idx):
         self._add_extruded_bar_range(a, b, z0, z1, n, depth * 0.35, -depth * 0.65, uv, mat_idx)
 
+    def add_personnel_door(self, center, tangent, detail):
+        """ASSUMED single leaf, 0.95 m wide by 2.13 m high. Tangent is a unit wall direction."""
+        mid = Vector(center)
+        offset = Vector(tangent) * (0.95 / 2)
+        self.add_recessed_door(mid - offset, mid + offset, 0.0, 2.13, UV_DARK_STEEL,
+                               MAT_ROOF, depth=0.11, detail=detail, vision_lite=True)
+
     def add_recessed_door(self, p_start, p_end, z0: float, z1: float, door_uv, mat_door: int,
                           frame_uv=UV_DARK_STEEL, mat_frame=MAT_ROOF, depth: float = 0.30,
                           detail: int = 0, vision_lite: bool = False):
@@ -881,14 +888,16 @@ class MeshBuilder:
             door_uv, mat_door,
         )
         if detail <= 1:
-            fw = 0.20
+            fw = 0.075 if vision_lite else 0.20
+            inset = 0.0 if vision_lite else 0.05
             hd = depth + 0.12
-            self._add_extruded_bar(v0 - t * fw, v0 + t * 0.05, z0, z1 + fw, n, hd, frame_uv, mat_frame)
-            self._add_extruded_bar(v1 - t * 0.05, v1 + t * fw, z0, z1 + fw, n, hd, frame_uv, mat_frame)
-            self._add_extruded_bar(v0 - t * fw, v1 + t * fw, z1, z1 + fw, n, hd + 0.14, frame_uv, mat_frame)
+            self._add_extruded_bar(v0 - t * fw, v0 + t * inset, z0, z1 + fw, n, hd, frame_uv, mat_frame)
+            self._add_extruded_bar(v1 - t * inset, v1 + t * fw, z0, z1 + fw, n, hd, frame_uv, mat_frame)
+            self._add_extruded_bar(v0 - t * fw, v1 + t * fw, z1, z1 + fw, n, hd + (0.025 if vision_lite else 0.14), frame_uv, mat_frame)
             if detail == 0:
                 if z0 < 0.3:
-                    self._add_extruded_bar(v0 - t * 0.28, v1 + t * 0.28, 0.0, 0.10, n, 0.62, UV_CONCRETE, MAT_ROOF)
+                    sill = 0.10 if vision_lite else 0.28
+                    self._add_extruded_bar(v0 - t * sill, v1 + t * sill, 0.0, 0.02 if vision_lite else 0.10, n, 0.25 if vision_lite else 0.62, UV_CONCRETE, MAT_ROOF)
                 # Glazed vision lite window in personnel doors OR upper window strip in tug doors w/ 3D glazing stop frame!
                 if vision_lite:
                     mid = v0.lerp(v1, 0.5)
@@ -897,16 +906,16 @@ class MeshBuilder:
                     vb_b = mid + t * hw_v
                     # 3D perimeter glazing stop trim (0.05..0.095m proud of door face) + recessed glass pane at 0.072m!
                     fw_v = 0.032
-                    self._add_extruded_bar_range(va_b - t * fw_v, va_b, z0 + 1.22, z0 + 2.05, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
-                    self._add_extruded_bar_range(vb_b, vb_b + t * fw_v, z0 + 1.22, z0 + 2.05, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
+                    self._add_extruded_bar_range(va_b - t * fw_v, va_b, z0 + 1.22, z0 + 1.90, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
+                    self._add_extruded_bar_range(vb_b, vb_b + t * fw_v, z0 + 1.22, z0 + 1.90, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
                     self._add_extruded_bar_range(va_b - t * fw_v, vb_b + t * fw_v, z0 + 1.22, z0 + 1.255, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
-                    self._add_extruded_bar_range(va_b - t * fw_v, vb_b + t * fw_v, z0 + 2.015, z0 + 2.05, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
+                    self._add_extruded_bar_range(va_b - t * fw_v, vb_b + t * fw_v, z0 + 1.865, z0 + 1.90, n, 0.095, 0.045, UV_DARK_STEEL, MAT_ROOF)
                     p_g = n * 0.072
                     va, vb = va_b + p_g, vb_b + p_g
                     self.add_quad((va.x, va.y, z0 + 1.25), (vb.x, vb.y, z0 + 1.25),
-                                  (vb.x, vb.y, z0 + 2.02), (va.x, va.y, z0 + 2.02), UV_DOOR_GLASS, MAT_GLASS)
+                                  (vb.x, vb.y, z0 + 1.87), (va.x, va.y, z0 + 1.87), UV_DOOR_GLASS, MAT_GLASS)
                     # Real 3D door hardware: stainless pull handle + standoff posts, overhead hydraulic closer & kickplate!
-                    ph = v0.lerp(v1, 0.78)
+                    ph = v0.lerp(v1, 0.84)
                     self._add_extruded_bar_range(ph - t * 0.018, ph + t * 0.018, z0 + 0.90, z0 + 1.24, n, 0.135, 0.105, UV_GALV, MAT_ROOF)
                     self._add_extruded_bar_range(ph - t * 0.018, ph + t * 0.018, z0 + 0.90, z0 + 0.94, n, 0.110, 0.048, UV_GALV, MAT_ROOF)
                     self._add_extruded_bar_range(ph - t * 0.018, ph + t * 0.018, z0 + 1.20, z0 + 1.24, n, 0.110, 0.048, UV_GALV, MAT_ROOF)
@@ -1603,7 +1612,7 @@ def build_lower_wings_and_connector(mb: MeshBuilder, detail: int = 0):
     # West courtyard punched glazing in plan 3" (76mm) insulated metal panel wall + personnel door
     mb.add_curtain_wall((-11.20, -25.0), (-11.20, -35.5), 5.8, 9.0, 4, 2, UV_CONC_CENT, detail=detail,
                         system="punched", wall_reveal=0.0762)
-    mb.add_recessed_door((-17.02, -26.5), (-17.02, -28.4), 0.0, 2.35, UV_DARK_STEEL, MAT_ROOF, detail=detail, vision_lite=True)
+    mb.add_personnel_door((-17.02, -27.45), (0, -1), detail)
 
     # 3. East Condenser Mechanical Platform (stepped shelf just south of East Wing: lx=+24.0..+54.8, ly=-6.2..+3.4, z=6.6m!)
     mb.set_part("East_Condenser_Platform")
@@ -1628,8 +1637,9 @@ def build_lower_wings_and_connector(mb: MeshBuilder, detail: int = 0):
         mb.add_recessed_door((60.32, dy - 2.2), (60.32, dy + 2.2), 0.0, 3.6, UV_ROLLUP, MAT_MASONRY, detail=detail)
     for ly in (-25.5, -15.5):
         mb.add_recessed_door((60.32, ly - 1.5), (60.32, ly + 1.5), 3.8, 5.4, UV_LOUVER, MAT_WALLS, detail=detail)
-    for py in (-35.5, -7.8):
-        mb.add_recessed_door((60.32, py - 0.85), (60.32, py + 0.85), 0.0, 2.35, UV_DARK_STEEL, MAT_ROOF, detail=detail, vision_lite=True)
+    # Leave clearance to the adjacent roll-up jamb and protective bollard.
+    for py in (-35.5, -7.25):
+        mb.add_personnel_door((60.32, py), (0, 1), detail)
     for sy in (-36.2, -22.5, -8.5):
         mb.add_scupper_downpipe(60.3, sy, 6.2, 0.05, (1, 0), detail=detail)
 
@@ -1668,7 +1678,12 @@ def build_south_concourse(mb: MeshBuilder, detail: int = 0):
     mb.set_part("Concourse_Base_CMU")
     mb.add_box(x0, x1, y_s, y_n, 0.0, 4.95, UV_CMU, MAT_MASONRY, skip_top=True, tile_m=20.5)
     if detail == 0:
-        mb.add_box(x0 - 0.25, x1 + 0.25, y_s - 0.28, y_s + 0.05, 0.0, 0.24, UV_CONCRETE, MAT_ROOF)
+        # Stop the raised base at each personnel jamb so the sill is at apron level.
+        start = x0 - 0.25
+        for center in PERS_DOOR_XS:
+            mb.add_box(start, center - 0.55, y_s - 0.28, y_s + 0.05, 0.0, 0.24, UV_CONCRETE, MAT_ROOF)
+            start = center + 0.55
+        mb.add_box(start, x1 + 0.25, y_s - 0.28, y_s + 0.05, 0.0, 0.24, UV_CONCRETE, MAT_ROOF)
     # Level 1 exterior structural CMU pilasters directly beneath EVERY Grid GG pier (55..44), carrying load straight to z=0!
     if detail <= 1:
         for px in CONC_GRID_X:
@@ -1680,7 +1695,7 @@ def build_south_concourse(mb: MeshBuilder, detail: int = 0):
     for tx in TUG_DOOR_XS:
         mb.add_recessed_door((tx - 2.1, y_s - 0.02), (tx + 2.1, y_s - 0.02), 0.0, 3.4, UV_ROLLUP, MAT_MASONRY, detail=detail)
     for px in PERS_DOOR_XS:
-        mb.add_recessed_door((px - 0.92, y_s - 0.02), (px + 0.92, y_s - 0.02), 0.0, 2.38, UV_DARK_STEEL, MAT_ROOF, detail=detail, vision_lite=True)
+        mb.add_personnel_door((px, y_s - 0.02), (1, 0), detail)
 
     # design note: LOD0 & LOD1 use real tinted sky-reflective transparent glass (MAT_CONC_GLASS) revealing the 3D interior hall;
     # LOD2 keeps painted emissive glazing (MAT_GLASS) with zero interior geometry.
@@ -1701,7 +1716,7 @@ def build_south_concourse(mb: MeshBuilder, detail: int = 0):
                         detail=detail, glass_mat=cg_mat, system="curtain_wall")
     mb.add_quad((x1 + 0.01, y_s, 9.6), (x1 + 0.01, y_n, 9.6), (x1 + 0.01, y_n, 10.6), (x1 + 0.01, y_s, 12.8), UV_GREEN_MTL, MAT_WALLS)
     # West end-wall stair exit door & louver on Level 1 + scuppers
-    mb.add_recessed_door((x0 - 0.02, -41.5), (x0 - 0.02, -43.4), 0.0, 2.35, UV_DARK_STEEL, MAT_ROOF, detail=detail, vision_lite=True)
+    mb.add_personnel_door((x0 - 0.02, -42.45), (0, -1), detail)
     mb.add_recessed_door((x0 - 0.02, -46.0), (x0 - 0.02, -49.6), 2.4, 4.0, UV_LOUVER, MAT_WALLS, detail=detail)
     mb.add_scupper_downpipe(x0, -39.0, 10.6, 0.05, (-1, 0), detail=detail)
     mb.add_scupper_downpipe(x1, -39.0, 10.6, 0.05, (1, 0), detail=detail)
