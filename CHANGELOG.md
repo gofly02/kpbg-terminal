@@ -8,6 +8,11 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.8 - 2026-12-21
+
+- Windowless corrugated fixed links, recessed ends and matching native IK jetway.
+  Rest angles follow the annotated overhead view. Dimensions and travel limits ASSUMED.
+
 ## 0.2.7 - 2026-12-21
 
 - Fitted glazed fixed links at Gates 1, 2 and 4 to the stock ASO_Jetway rotundas.

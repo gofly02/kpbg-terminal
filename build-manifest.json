@@ -1,35 +1,35 @@
 {
- "version": "0.2.7",
+ "version": "0.2.8",
  "files": {
   "gltf/kpbg_terminal_LOD0.bin": {
-   "bytes": 12564528,
-   "sha256": "7cb1f7183ce200fd4a5f9630eeed4b73e8ad29c28fabba317f549db7a35098fe"
+   "bytes": 12494208,
+   "sha256": "1f98c6556aa603da5c30b2b9345850316265664df99e726fd5964523612d7640"
   },
   "gltf/kpbg_terminal_LOD0.gltf": {
    "bytes": 28332,
-   "sha256": "1f80c394cf19eed7686f76f34bbdb6601a558192f33b34470f60ea32b332b484",
-   "triangles": 109360,
+   "sha256": "2ba6c870aebf025000ce8581d0f9e44fa0bc66fc2eaf0b981b92bd0e10dda4f6",
+   "triangles": 108736,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD1.bin": {
-   "bytes": 1727184,
-   "sha256": "65c764d81d524d57c7c2ebeda9720260548eff3201d2b226d81a32196673bed5"
+   "bytes": 1689744,
+   "sha256": "f22231a6628c451592a0c40b18f7aa9eb34f849129c3ded37da564876fa72460"
   },
   "gltf/kpbg_terminal_LOD1.gltf": {
-   "bytes": 28281,
-   "sha256": "81f4b1f89bf93d10dce8bc9575ebd506be195361df31dfea2b2d7892a0d6fb25",
-   "triangles": 16576,
+   "bytes": 28267,
+   "sha256": "9cfd5004fca6960645414167115f4163ec19fd72c460976f6ac99e6355965582",
+   "triangles": 16208,
    "materials": 7,
    "lights": 11
   },
   "gltf/kpbg_terminal_LOD2.bin": {
    "bytes": 292140,
-   "sha256": "7a955502f008b08642d7a6fbd47bfff6cb60fbee360195d856428fae842f4bef"
+   "sha256": "d30430c6bdcdf48b22b4144f1475f047481bd78866badf098322251557327e95"
   },
   "gltf/kpbg_terminal_LOD2.gltf": {
    "bytes": 23726,
-   "sha256": "518bf08cc5a8dd8dbf6b68676ef76e3a39c0fde8eb72f602a28b2c74b37f6113",
+   "sha256": "ea7979ef889c830919c011579f35c44dc2085cd899f712297a1ee86f7bd7faf0",
    "triangles": 2850,
    "materials": 5,
    "lights": 11
@@ -208,7 +208,7 @@
   },
   "gltf-bridges/kpbg_jetbridges_optional.bin": {
    "bytes": 306864,
-   "sha256": "54aebfb2ad5697e6fa1ed29888a2707273dd9939b6ad775e3588a0c1e64a7265"
+   "sha256": "d0239c66cd637cf7ed78976acc6d1a60d4a5ce337554b86837e640b1a5d59241"
   },
   "gltf-bridges/kpbg_jetbridges_optional.gltf": {
    "bytes": 9180,

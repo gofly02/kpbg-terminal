@@ -1117,7 +1117,7 @@ def _add_sloped_tunnel(mb: MeshBuilder, p0: Vector, p1: Vector, width: float, z0
     if L < 1e-4:
         return
     u = dv / L
-    r = Vector((u.y, -u.x, 0.0)) * (width * 0.5)
+    r = Vector((-u.y, u.x, 0.0)) * (width * 0.5)
     a0, b0 = p0 - r, p0 + r
     a1, b1 = p1 - r, p1 + r
     mb.add_quad((a0.x, a0.y, z0), (a1.x, a1.y, z1), (a1.x, a1.y, z1 + height), (a0.x, a0.y, z0 + height), uv, mat_idx)
@@ -2488,53 +2488,36 @@ def build_concourse_people(mb: MeshBuilder, detail: int = 0):
 
 
 def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
-    """Glazed fixed links. ASO_Jetway owns the pivot, its shaft and the travelling cab."""
-    # ASSUMED interface dimensions, checked against the stock MSFS 2024 bridge.
+    """Windowless metal links. The native bridge supplies the rotunda and its shaft."""
     floor = 5.08
-    def link(x, start, pivot, bays):
-        # Inset the end face inside the round housing, clear of the rotating arm.
-        end = pivot + .86
-        step = (end - start) / bays
+    def link(x, start, pivot):
+        # Keep both end corners inside the 1.98 m drum, including the fascia.
+        end = pivot + 1.24
         bottom = 4.64
-        def level(t):
-            return floor + (bottom - floor) * t
         def skin(width, offset, height, uv, mat):
             _add_sloped_tunnel(mb, Vector((x, start, 0)), Vector((x, end, 0)),
                                width, floor + offset, bottom + offset, height, uv, mat)
+        skin(2.54, 0, 2.80, UV_JB_STEEL, MAT_WALLS)
         if detail == 2:
-            skin(2.55, 0, 2.82, UV_JB_STEEL, MAT_WALLS)
             return
-        skin(2.62, 0, .30, UV_JB_STEEL, MAT_WALLS)
-        skin(2.64, 2.56, .26, UV_WHITE_ALU, MAT_WALLS)
-        for k in range(bays):
-            y, z = start + k * step, level(k / bays)
-            next_z = level((k + 1) / bays)
-            for side in (-1, 1):
-                sx = x + side * 1.235
-                corners = [(sx, y, z+.28), (sx, y+step, next_z+.28),
-                           (sx, y+step, next_z+2.58), (sx, y, z+2.58)]
-                mb.add_quad(*(corners if side < 0 else corners[::-1]), UV_DOOR_GLASS, MAT_GLASS)
-                frame = x + side * 1.265
-                mb.add_box(frame-.055, frame+.055, y-.05, y+.05, z+.27, z+2.59,
-                           UV_WHITE_ALU, MAT_WALLS)
-                if detail == 0:
-                    low, high = (.29, 2.57) if k % 2 else (2.57, .29)
-                    mb.add_cylinder((frame, y, z+low), (frame, y+step, next_z+high),
-                                    .065, .065, 4, UV_WHITE_ALU, MAT_WALLS, cap_ends=False)
-        for y,z in ((start, floor), (end+.38, bottom+.38*(floor-bottom)/(start-end))):
-            mb.add_box(x-1.34, x+1.34, y-.095, y+.095, z-.03, z+2.85,
-                       UV_WHITE_ALU, MAT_WALLS, skip_bot=False)
-        mb.add_box(x-1.25, x+1.25, end-.03, end+.33, bottom+.02, bottom+2.8,
-                   UV_DARK_STEEL, MAT_ROOF, skip_bot=False)
+        # Match the 4.5 m corrugated steel repeat on the moving tunnel shells.
+        for side in (-1, 1):
+            sx = x + side * 1.28
+            corners = [(sx, start, floor+.10), (sx, end, bottom+.10),
+                       (sx, end, bottom+2.70), (sx, start, floor+2.70)]
+            mb.add_tiled_poly(corners if side < 0 else corners[::-1], (0, 1),
+                              UV_JB_STEEL, MAT_WALLS, 4.5, 2.82, aligned=True)
+        skin(2.64, -.02, .14, UV_WHITE_ALU, MAT_WALLS)
+        skin(2.64, 2.68, .14, UV_WHITE_ALU, MAT_WALLS)
 
     for name, x in (("Gate1_Stub", GATE1_X), ("Gate2_Stub", GATE2_X)):
         mb.set_part(name)
-        link(x, -63.02, -67.50, 2)
+        link(x, -62.9, -67.50)
 
     mb.set_part("Gate4_Fixed_Walkway")
     mb.add_box(48.32, 51.70, -40.8, -38.2, floor, floor+2.82,
                UV_JB_STEEL, MAT_WALLS, UV_TPO, MAT_ROOF, skip_bot=False)
-    link(50.4, -40.81, -70.0, 12)
+    link(50.4, -40.75, -70.0)
     if detail <= 1:
         for y, radius in ((-39.5, .35), (-54.3, .32)):
             round_post(mb, 50.4, y, ((-.35, radius), (floor, radius)),
