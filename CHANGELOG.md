@@ -8,6 +8,12 @@ in progress and any release may change how it looks. The version is in `VERSION`
 - MINOR: new or visibly changed content (new detail, lighting, interior, levels of detail).
 - MAJOR: a change that needs action from the user (package renamed, placement or dependencies changed).
 
+## 0.2.6 - 2026-12-21
+
+- Removed raised concrete sills at personnel and roll-up doors and continued masonry
+  below grade. Rebuilt fixed gate and walkway supports with smooth round steel shafts
+  extending through grade, without square pedestals (ASSUMED below-grade details).
+
 ## 0.2.5 - 2026-12-21
 
 - Added static sliding glass entrances at the atrium and both vestibules. Removed

@@ -534,7 +534,7 @@ class MeshBuilder:
                     lp[self.uv_layer].uv = (u0 + fu * (u1 - u0) + du_i, v0 + fv * (v1 - v0) + dv_i)
                 self.locked_faces.add(f)
 
-    def add_masonry_side(self, a, b, z0, z1, band):
+    def add_masonry_side(self, a, b, z0, z1, band, offset=0):
         """Align wall and column courses in metres across the terminal, including narrow returns."""
         # texgen uses 80 x 40 pixels per 16 x 8 inch block. Start on a bed joint
         # and repeat after 50 whole blocks, omitting the partial block at the atlas edge.
@@ -550,7 +550,7 @@ class MeshBuilder:
         def point(t, z):
             return (t, a[1], z) if axis == 0 else (a[0], t, z)
 
-        v0, v1 = base + z0 / (4096 * pitch), base + z1 / (4096 * pitch)
+        v0, v1 = base + (z0 + offset) / (4096 * pitch), base + (z1 + offset) / (4096 * pitch)
         period = repeat * pitch
         lo, hi = sorted((start, end))
         for index in range(math.floor(lo / period), math.ceil(hi / period)):
@@ -581,7 +581,9 @@ class MeshBuilder:
             for a, b in zip(corners, corners[1:] + corners[:1]):
                 self.add_masonry_side(a, b, z0, z1, uv_side)
             # Below-grade foundation tolerates terrain mesh changes without shifting courses.
-            self.add_box(x0, x1, y0, y1, -.35, 0, UV_CONCRETE, MAT_ROOF, skip_top=True)
+            for a, b in zip(corners, corners[1:] + corners[:1]):
+                # Repeat two courses below the datum without sampling the next atlas band.
+                self.add_masonry_side(a, b, -.4064, 0, uv_side, offset=.4064)
         elif (uv_side == UV_BRICK and mat_side == MAT_MASONRY) or (
                 uv_side in (UV_GREEN_MTL, UV_SAGE_MTL) and mat_side == MAT_WALLS and z1 - z0 > 0.5):
             corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -959,9 +961,6 @@ class MeshBuilder:
             self._add_extruded_bar(v1 - t * inset, v1 + t * fw, z0, z1 + fw, n, hd, frame_uv, mat_frame)
             self._add_extruded_bar(v0 - t * fw, v1 + t * fw, z1, z1 + fw, n, hd + (0.025 if vision_lite else 0.14), frame_uv, mat_frame)
             if detail == 0:
-                if z0 < 0.3:
-                    sill = 0.10 if vision_lite else 0.28
-                    self._add_extruded_bar(v0 - t * sill, v1 + t * sill, 0.0, 0.02 if vision_lite else 0.10, n, 0.25 if vision_lite else 0.62, UV_CONCRETE, MAT_ROOF)
                 # Glazed vision lite window in personnel doors OR upper window strip in tug doors w/ 3D glazing stop frame!
                 if vision_lite:
                     mid = v0.lerp(v1, 0.5)
@@ -2493,7 +2492,10 @@ def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
     Per design note & plan: exact 16'-8" (5.08m) Level 2 Gate floor elevation; moving bridges excluded from terminal LODs."""
     z_floor = 5.08
     z_ceil = 7.88
-    r_segs = 12 if detail == 0 else 6
+    def pier(x, y, radius):
+        # Carry the steel shaft through the pavement without a raised pedestal.
+        round_post(mb, x, y, ((-.35, radius), (z_floor, radius)),
+                   48 if detail == 0 else 16, UV_DARK_STEEL)
 
     # Gates 1 & 2: short fixed Level 2 portal stub dead-centered in plan Bays 55-54 (Gate 1) & 53-52 (Gate 2)!
     for gname, gx in [("Gate1_Stub", GATE1_X), ("Gate2_Stub", GATE2_X)]:
@@ -2502,8 +2504,7 @@ def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
         # Fixed dark-steel rotunda mating collar & Level 2 gate boarding door frame at south end of stub
         mb.add_box(gx - 1.15, gx + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
         if detail <= 1:
-            mb.add_cylinder((gx, -65.5, 0.20), (gx, -65.5, z_floor), 0.38, 0.38, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(gx - 0.90, gx + 0.90, -66.40, -64.60, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
+            pier(gx, -65.5, .38)
 
     # Gate 3 (unbridged in 2024): clean full glazing behind GATE 3 sign (dark slab removed per project lead review!)
 
@@ -2515,17 +2516,14 @@ def build_gate_fixed_stubs(mb: MeshBuilder, detail: int = 0):
         p1 = Vector((fixed_walkway[i + 1][0], fixed_walkway[i + 1][1], 0.0))
         _add_oriented_box(mb, p0, p1, 2.7, z_floor, z_ceil, UV_WHITE_ALU, MAT_WALLS, UV_TPO, MAT_ROOF)
         if i > 0 and detail <= 1:
-            mb.add_cylinder((p0.x, p0.y, 0.0), (p0.x, p0.y, z_floor), 0.35, 0.35, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(p0.x - 0.75, p0.x + 0.75, p0.y - 0.75, p0.y + 0.75, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
+            pier(p0.x, p0.y, .35)
         if (p1 - p0).length > 14.0 and detail <= 1:
             pm = p0.lerp(p1, 0.5)
-            mb.add_cylinder((pm.x, pm.y, 0.0), (pm.x, pm.y, z_floor), 0.32, 0.32, r_segs, UV_DARK_STEEL, MAT_ROOF)
-            mb.add_box(pm.x - 0.70, pm.x + 0.70, pm.y - 0.70, pm.y + 0.70, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
+            pier(pm.x, pm.y, .32)
     # Gate 4 rotunda mating collar & grounded fixed pier at (50.4, -65.5)
     mb.add_box(50.4 - 1.15, 50.4 + 1.15, -65.56, -65.42, z_floor + 0.05, z_ceil - 0.20, UV_DARK_STEEL, MAT_ROOF)
     if detail <= 1:
-        mb.add_cylinder((50.4, -65.5, 0.20), (50.4, -65.5, z_floor), 0.38, 0.38, r_segs, UV_DARK_STEEL, MAT_ROOF)
-        mb.add_box(50.4 - 0.90, 50.4 + 0.90, -66.40, -64.60, -.35, 0.22, UV_CONCRETE, MAT_ROOF)
+        pier(50.4, -65.5, .38)
 
 
 def build_jet_bridge_moving(mb: MeshBuilder, rot_xy, cab_xy, detail: int = 0):
@@ -2841,12 +2839,19 @@ def build_monument_sign(mb: MeshBuilder, detail: int = 0):
 
 
 def yellow_bollard(mb, x, y):
-    """Shared rings give continuous normals around the painted shaft and rolled top."""
-    segments = 24
+    profile = ((-.35, .10), (1.075, .10), (1.092, .095), (1.105, .082), (1.11, .065))
+    round_post(mb, x, y, profile, 24, UV_YELLOW)
+
+
+def round_post(mb, x, y, profile, segments, paint_uv):
+    """Shared rings give continuous shaft normals, with flat end caps."""
+    u0, u1, v0, v1 = paint_uv
+    radius = max(r for z, r in profile)
+    bottom, top = profile[0][0], profile[-1][0]
     rings = []
-    for z, radius in ((-.35, .10), (1.075, .10), (1.092, .095), (1.105, .082), (1.11, .065)):
-        rings.append([mb.bm.verts.new((x + radius * math.cos(math.tau * i / segments),
-                                       y + radius * math.sin(math.tau * i / segments), z))
+    for z, r in profile:
+        rings.append([mb.bm.verts.new((x + r * math.cos(math.tau * i / segments),
+                                       y + r * math.sin(math.tau * i / segments), z))
                       for i in range(segments)])
 
     def paint(vertices, smooth):
@@ -2857,7 +2862,9 @@ def yellow_bollard(mb, x, y):
         for loop in face.loops:
             v = loop.vert.co
             # Stay clear of the adjacent concrete and charcoal atlas regions.
-            loop[mb.uv_layer].uv = (.93 + .25 * (v.x - x), .35 + .08 * (v.z + v.y - y))
+            loop[mb.uv_layer].uv = (
+                (u0 + u1) / 2 + .25 * (u1 - u0) * (v.x - x) / radius,
+                v0 + (v1 - v0) * (.25 + .5 * (v.z - bottom) / (top - bottom)))
 
     for lower, upper in zip(rings, rings[1:]):
         for i in range(segments):
